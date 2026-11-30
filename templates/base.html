@@ -10,6 +10,7 @@
   <link href="{% static 'css/app.css' %}?v=4" rel="stylesheet">
   {% block extra_css %}{% endblock %}
   <link href="{% static 'css/desktop-buttons.css' %}?v=1" rel="stylesheet">
+  {% include "pwa/_head_tags.html" %}
 </head>
 <body>
 {% if user.is_authenticated %}
@@ -159,6 +160,7 @@
 
       <div class="topbar-right">
                 <a class="store-chip mobile-store-chip d-md-inline-flex" href="{% url 'pos:screen' %}" title="Open POS"><i class="bi bi-shop"></i><span>{{ store_name|default:"Artyflakes" }}</span></a>
+        <button class="pwa-install-btn" id="pwaInstallBtn" type="button" data-pwa-install="eligible-only" hidden title="Install Artyflakes POS as a desktop app"><i class="bi bi-laptop" aria-hidden="true"></i><span class="pwa-install-label">Install App</span></button>
         {% include "core/_download_dropdown.html" %}
         <button class="icon-btn" id="fullscreenBtn" title="Full screen"><i class="bi bi-arrows-fullscreen"></i></button>
         {% if user.is_admin_role %}
@@ -203,6 +205,8 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'js/app.js' %}?v=2"></script>
 <script src="{% static 'js/downloads.js' %}?v=1"></script>
+{% include "pwa/_ui.html" %}
+<script src="{% static 'js/pwa.js' %}?v=1"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html> 

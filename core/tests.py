@@ -289,3 +289,82 @@ class DownloadManagerTests(TestCase):
                 self.assertFalse(DownloadHistory.objects.filter(pk=rec2.pk).exists())
                 self.assertFalse(full_path2.exists())
                 self.assertEqual(cleanup_expired_downloads(), 0)
+
+
+class PwaTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(username="pwa_admin", password="pw", role="admin")
+        self.cashier = User.objects.create_user(username="pwa_cashier", password="pw", role="cashier")
+
+    def test_manifest_endpoint_and_icon_dimensions(self):
+        from django.conf import settings
+        from PIL import Image
+
+        resp = self.client.get(reverse("pwa_manifest"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("application/manifest+json", resp["Content-Type"])
+        data = resp.json()
+        self.assertEqual(data["name"], "Artyflakes POS")
+        self.assertEqual(data["short_name"], "Artyflakes")
+        self.assertEqual(data["display"], "standalone")
+        self.assertEqual(data["start_url"], "/")
+        self.assertEqual(data["scope"], "/")
+        self.assertEqual(data["theme_color"], "#504041")
+        self.assertEqual(data["background_color"], "#FFF9F7")
+
+        icons_by_key = {(i["sizes"], i["purpose"]): i["src"] for i in data["icons"]}
+        self.assertIn(("192x192", "any"), icons_by_key)
+        self.assertIn(("512x512", "any"), icons_by_key)
+        self.assertIn(("512x512", "maskable"), icons_by_key)
+
+        for (sizes, _), src in icons_by_key.items():
+            w, h = (int(v) for v in sizes.split("x"))
+            rel = src.removeprefix(settings.STATIC_URL).lstrip("/")
+            icon_path = Path(settings.BASE_DIR) / "static" / rel
+            self.assertTrue(icon_path.is_file(), f"Missing icon: {icon_path}")
+            with Image.open(icon_path) as img:
+                self.assertEqual(img.size, (w, h))
+
+    def test_service_worker_and_offline_page(self):
+        from django.conf import settings
+
+        sw_resp = self.client.get(reverse("pwa_sw"))
+        self.assertEqual(sw_resp.status_code, 200)
+        self.assertIn("application/javascript", sw_resp["Content-Type"])
+        self.assertEqual(sw_resp["Service-Worker-Allowed"], "/")
+        self.assertIn("no-store", sw_resp["Cache-Control"])
+        body = sw_resp.content.decode("utf-8")
+        self.assertIn(settings.PWA_VERSION, body)
+        self.assertIn("SKIP_WAITING", body)
+        self.assertIn(reverse("pwa_offline"), body)
+        self.assertIn('"/woo/"', body)
+        self.assertIn('"/downloads/"', body)
+
+        off_resp = self.client.get(reverse("pwa_offline"))
+        self.assertEqual(off_resp.status_code, 200)
+        self.assertContains(off_resp, "You are currently offline")
+        self.assertContains(off_resp, "Try again")
+
+    def test_pwa_markup_rendered_across_login_dashboard_pos_and_settings(self):
+        login_resp = self.client.get(reverse("accounts:login"))
+        self.assertEqual(login_resp.status_code, 200)
+        self.assertContains(login_resp, reverse("pwa_manifest"))
+        self.assertContains(login_resp, "js/pwa.js")
+
+        self.client.force_login(self.cashier)
+        pos_resp = self.client.get(reverse("pos:screen"))
+        self.assertEqual(pos_resp.status_code, 200)
+        self.assertContains(pos_resp, 'id="pwaInstallBtn"')
+        self.assertContains(pos_resp, 'id="pwaUpdateBanner"')
+        self.assertContains(pos_resp, reverse("pwa_manifest"))
+
+        self.client.force_login(self.admin)
+        dash_resp = self.client.get(reverse("dashboard:home"))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, 'id="pwaInstallBtn"')
+        self.assertContains(dash_resp, 'id="pwaUpdateBanner"')
+
+        cfg_resp = self.client.get(reverse("storeconfig:store"))
+        self.assertEqual(cfg_resp.status_code, 200)
+        self.assertContains(cfg_resp, 'id="pwaSettingsCard"')
+        self.assertContains(cfg_resp, 'id="pwaInstructions"')

@@ -1,12 +1,15 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_GET, require_POST
 
 from .downloads import (
     build_file_response, can_access_download, cleanup_expired_downloads, delete_stored_file,
@@ -131,3 +134,104 @@ def download_clear(request):
     else:
         messages.info(request, "No completed or failed downloads to clear.")
     return redirect("core:download_list")
+
+
+@require_GET
+@cache_control(public=True, max_age=3600)
+def pwa_manifest(request):
+    icon_192 = static("pwa/icon-192.png")
+    icon_512 = static("pwa/icon-512.png")
+    icon_maskable = static("pwa/icon-maskable-512.png")
+    payload = {
+        "id": "/",
+        "name": "Artyflakes POS",
+        "short_name": "Artyflakes",
+        "description": "Artyflakes Point of Sale and Inventory Management",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "display_override": ["standalone", "minimal-ui"],
+        "orientation": "any",
+        "background_color": "#FFF9F7",
+        "theme_color": "#504041",
+        "icons": [
+            {
+                "src": icon_192,
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any",
+            },
+            {
+                "src": icon_512,
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any",
+            },
+            {
+                "src": icon_maskable,
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable",
+            },
+        ],
+        "shortcuts": [
+            {
+                "name": "POS Billing",
+                "short_name": "POS",
+                "url": reverse("pos:screen"),
+                "icons": [{"src": icon_192, "sizes": "192x192", "type": "image/png"}],
+            },
+            {
+                "name": "Sales List",
+                "short_name": "Sales",
+                "url": reverse("pos:sale_list"),
+                "icons": [{"src": icon_192, "sizes": "192x192", "type": "image/png"}],
+            },
+            {
+                "name": "Products",
+                "short_name": "Products",
+                "url": reverse("inventory:product_list"),
+                "icons": [{"src": icon_192, "sizes": "192x192", "type": "image/png"}],
+            },
+            {
+                "name": "Dashboard",
+                "short_name": "Dashboard",
+                "url": reverse("dashboard:home"),
+                "icons": [{"src": icon_192, "sizes": "192x192", "type": "image/png"}],
+            },
+        ],
+    }
+    return JsonResponse(payload, content_type="application/manifest+json; charset=utf-8")
+
+
+@require_GET
+@cache_control(no_cache=True, no_store=True, must_revalidate=True)
+def pwa_service_worker(request):
+    response = render(
+        request,
+        "pwa/sw.js",
+        {
+            "pwa_version": settings.PWA_VERSION,
+            "offline_url": reverse("pwa_offline"),
+            "static_assets": {
+                "icon_192": static("pwa/icon-192.png"),
+                "icon_512": static("pwa/icon-512.png"),
+                "apple_icon": static("pwa/apple-touch-icon.png"),
+                "app_css": static("css/app.css"),
+                "pos_css": static("css/pos.css"),
+                "desktop_css": static("css/desktop-buttons.css"),
+                "app_js": static("js/app.js"),
+                "downloads_js": static("js/downloads.js"),
+                "pwa_js": static("js/pwa.js"),
+            },
+        },
+        content_type="application/javascript; charset=utf-8",
+    )
+    response["Service-Worker-Allowed"] = "/"
+    return response
+
+
+@require_GET
+@cache_control(public=True, max_age=300)
+def pwa_offline(request):
+    return render(request, "pwa/offline.html")

@@ -215,4 +215,32 @@
     </div>
   </div>
 </div>
+
+<div class="panel mt-4" id="pwaSettingsCard" style="max-width: 980px;">
+  <div class="panel-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h5 class="mb-0">Desktop App (PWA)</h5>
+          <span class="badge text-bg-secondary" id="pwaStatusBadge">Checking...</span>
+        </div>
+        <p class="text-muted small mb-0" id="pwaStatusText">
+          Install Artyflakes POS on Windows for a standalone desktop window with Start Menu and Desktop shortcuts.
+        </p>
+      </div>
+      <button type="button" class="btn btn-brand" id="pwaSettingsInstallBtn" data-pwa-install="eligible-only" hidden>
+        <i class="bi bi-laptop me-1"></i>Install App
+      </button>
+    </div>
+
+    <div class="alert alert-light border mt-3 mb-0 small" id="pwaInstructions" hidden>
+      <strong>How to install on Windows (Chrome or Microsoft Edge):</strong>
+      <ol class="mb-0 mt-1 ps-3">
+        <li>Open the POS over <code>https://</code> (or <code>http://localhost</code> during local testing).</li>
+        <li>Look for the install icon (<i class="bi bi-laptop"></i> / computer with down arrow) in the right side of the browser address bar, or open the browser menu (&vellip; / &hellip;) &rarr; <strong>Cast, save, and share</strong> (Chrome) / <strong>Apps</strong> (Edge) &rarr; <strong>Install Artyflakes POS</strong>.</li>
+        <li>Once installed, Artyflakes POS opens in its own standalone desktop window without browser tabs or address bars.</li>
+      </ol>
+    </div>
+  </div>
+</div>
 {% endblock %}

@@ -13,6 +13,7 @@
   <link href="{% static 'css/pos.css' %}?v=barcode-1" rel="stylesheet">
   <link href="{% static 'css/mobile-redesign.css' %}" rel="stylesheet">
   <link href="{% static 'css/desktop-buttons.css' %}?v=1" rel="stylesheet">
+  {% include "pwa/_head_tags.html" %}
 </head>
 <body class="pos-body">
 <div class="pos-app"
@@ -58,6 +59,7 @@
 
       <a class="pos-pill pill-brand" href="{% url 'woosync:orders' %}" target="_blank" rel="noopener" title="Orders from the website"><i class="bi bi-globe2"></i> Website Orders{% if web_new %} <span class="pill-badge">{{ web_new }}</span>{% endif %}</a>
 
+      <button class="pwa-install-btn" id="pwaInstallBtn" type="button" data-pwa-install="eligible-only" hidden title="Install Artyflakes POS as a desktop app"><i class="bi bi-laptop" aria-hidden="true"></i><span class="pwa-install-label">Install App</span></button>
       {% include "core/_download_dropdown.html" %}
     </div>
   </header>
@@ -583,5 +585,7 @@
 <script src="{% static 'js/pos-done.js' %}?v=3"></script>
 <script src="{% static 'js/pos-extras.js' %}?v=auto-price-1"></script>
 <script src="{% static 'js/downloads.js' %}?v=1"></script>
+{% include "pwa/_ui.html" %}
+<script src="{% static 'js/pwa.js' %}?v=1"></script>
 </body>
 </html>

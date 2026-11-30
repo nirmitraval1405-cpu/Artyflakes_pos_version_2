@@ -179,6 +179,7 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.getenv("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
 PRIVATE_DOWNLOAD_ROOT = Path(os.getenv("DJANGO_DOWNLOAD_ROOT", str(BASE_DIR / "private_downloads")))
 DOWNLOAD_EXPIRY_HOURS = int(os.getenv("DJANGO_DOWNLOAD_EXPIRY_HOURS", "168"))
+PWA_VERSION = os.getenv("PWA_VERSION", "2026.12.01.1").strip() or "2026.12.01.1"
 
 
 # Email

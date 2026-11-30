@@ -40,8 +40,12 @@
     order: 4;
 }
 
-.pos-top .dm-wrap {
+.pos-top .pwa-install-btn {
     order: 5;
+}
+
+.pos-top .dm-wrap {
+    order: 6;
 }
 
 .pos-title {

@@ -1,0 +1,135 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#504041">
+  <title>Offline · Artyflakes POS</title>
+  <link rel="icon" type="image/png" href="{% static 'pwa/icon-192.png' %}">
+  <style>
+    :root {
+      --bg: #FFF9F7;
+      --card: #FFFFFF;
+      --border: #EADFE0;
+      --primary: #504041;
+      --secondary: #C69C6D;
+      --muted: #8A7778;
+      --cream: #FFF0F0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: var(--bg);
+      color: var(--primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .offline-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2rem 1.75rem;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(80, 64, 65, 0.08);
+    }
+    .offline-icon {
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      object-fit: contain;
+      margin-bottom: 1rem;
+    }
+    .offline-badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      background: var(--cream);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    p {
+      margin: 0 0 1.4rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+    .offline-actions {
+      display: flex;
+      gap: 0.65rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 1.15rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: #fff;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .offline-note {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="offline-card" role="main">
+    <img class="offline-icon" src="{% static 'pwa/icon-192.png' %}" alt="Artyflakes POS">
+    <div><span class="offline-badge">No connection</span></div>
+    <h1>You are currently offline</h1>
+    <p>
+      Artyflakes POS requires an active server connection so stock levels, product pricing,
+      and customer bills stay accurate. Reconnect to the internet or local network and try again.
+    </p>
+    <div class="offline-actions">
+      <button type="button" class="btn-primary" id="retryBtn">Try again</button>
+      <a class="btn-secondary" href="/">Back to POS</a>
+    </div>
+    <div class="offline-note" id="netStatus">Waiting for network connection...</div>
+  </main>
+  <script>
+    document.getElementById("retryBtn").addEventListener("click", function () {
+      window.location.reload();
+    });
+    window.addEventListener("online", function () {
+      document.getElementById("netStatus").textContent = "Connection restored. Reloading...";
+      window.location.reload();
+    });
+  </script>
+</body>
+</html>

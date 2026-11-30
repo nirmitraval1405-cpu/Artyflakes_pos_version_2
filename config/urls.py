@@ -11,7 +11,12 @@ from django.conf import settings
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from core import views as core_views
+
 urlpatterns = [
+    path("manifest.webmanifest", core_views.pwa_manifest, name="pwa_manifest"),
+    path("sw.js", core_views.pwa_service_worker, name="pwa_sw"),
+    path("offline/", core_views.pwa_offline, name="pwa_offline"),
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("dashbord/", include("dashboard.urls")),

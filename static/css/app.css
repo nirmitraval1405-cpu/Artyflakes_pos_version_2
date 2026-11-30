@@ -1704,3 +1704,113 @@ a.store-chip:hover {
     background: var(--sidebar-active);
     color: var(--secondary);
 }
+
+/* PWA install button & update toast */
+.pwa-install-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .38rem .75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--cream);
+    color: var(--primary);
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.pwa-install-btn:hover {
+    background: var(--accent);
+    border-color: var(--secondary);
+}
+
+.pwa-install-btn[hidden] {
+    display: none !important;
+}
+
+.pwa-toast-wrap {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    max-width: min(380px, calc(100vw - 2rem));
+    pointer-events: none;
+}
+
+.pwa-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    background: var(--card-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 12px;
+    padding: .75rem .9rem;
+    box-shadow: 0 12px 28px rgba(80, 64, 65, .16);
+}
+
+.pwa-toast[hidden] {
+    display: none !important;
+}
+
+.pwa-toast-success {
+    border-left-color: var(--success);
+}
+
+.pwa-toast-icon {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--cream);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.pwa-toast-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pwa-toast-copy strong,
+.pwa-toast-copy span {
+    display: block;
+    line-height: 1.3;
+}
+
+.pwa-toast-copy strong {
+    font-size: .88rem;
+}
+
+.pwa-toast-copy span {
+    font-size: .78rem;
+    color: var(--muted);
+    margin-top: .15rem;
+}
+
+.pwa-toast-actions {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    flex-shrink: 0;
+}
+
+@media (max-width: 575.98px) {
+    .pwa-install-label {
+        display: none;
+    }
+    .pwa-install-btn {
+        padding: .38rem .55rem;
+    }
+}
