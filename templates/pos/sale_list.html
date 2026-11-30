@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Sales · Artyflakes POS{% endblock %}
+{% block extra_css %}<link href="{% static 'css/inventory.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h3>Sales</h3>
+    <p>Sales &bull; {% if can_manage %}All bills{% else %}Your bills{% endif %}</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <a class="tb" href="{{ request.get_full_path }}"><i class="bi bi-arrow-repeat"></i><span>Refresh</span></a>
+  <a class="tb" href="{% url 'pos:screen' %}"><i class="bi bi-cart3"></i><span>New sale</span></a>
+  {% if can_manage %}
+  <button type="button" class="tb disabled" id="btnBulkDelete" disabled><i class="bi bi-trash3-fill"></i><span>Bulk delete</span></button>
+  {% endif %}
+</div>
+
+<section class="grid-panel">
+  <form class="grid-search" method="get" style="flex-wrap: wrap;">
+    <i class="bi bi-search"></i>
+    <input type="text" name="q" value="{{ q }}" placeholder="Invoice, customer or phone" autocomplete="off">
+    <select name="status" class="grid-field" onchange="this.form.submit()">
+      <option value="">All status</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="method" class="grid-field" onchange="this.form.submit()">
+      <option value="">Any payment</option>
+      {% for value, label in methods %}<option value="{{ value }}" {% if value == method %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if can_manage %}
+    <select name="cashier" class="grid-field" onchange="this.form.submit()">
+      <option value="">All cashiers</option>
+      {% for c in cashiers %}<option value="{{ c.pk }}" {% if cashier_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.get_full_name|default:c.username }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <input type="date" name="date_from" value="{{ date_from }}" class="grid-field" title="From">
+    <input type="date" name="date_to" value="{{ date_to }}" class="grid-field" title="To">
+    <button class="btn btn-brand btn-sm">Apply</button>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'pos:sale_list' %}">Clear</a>
+    <span class="count">Bills: <strong>{{ total }}</strong></span>
+  </form>
+
+  <div class="px-3 py-2 small text-muted border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      Completed bills in this view: <strong>{{ totals.n }}</strong> &bull; Total: <strong>₹{{ totals.s|default:0|floatformat:"2g" }}</strong>
+      <span class="ms-1">(voided bills are not counted)</span>
+    </div>
+    {% if can_manage %}
+    <div class="d-flex align-items-center gap-2">
+      <span><strong id="selectedSaleCount">0</strong> selected</span>
+      <button type="button" id="clearSaleSelection" class="btn btn-link btn-sm p-0" hidden>Clear selection</button>
+    </div>
+    {% endif %}
+  </div>
+  {% if can_manage %}
+  <form id="bulkDeleteForm" method="post" action="{% url 'pos:sale_bulk_delete' %}" hidden>
+    {% csrf_token %}
+    <div id="bulkDeleteInputs"></div>
+  </form>
+  {% endif %}
+
+  <div class="grid-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          {% if can_manage %}<th style="width: 34px;"><input type="checkbox" id="selectAllSales" aria-label="Select all deletable sales on this page"></th>{% endif %}
+          <th>Invoice</th><th>Date</th><th>Customer</th><th>Cashier</th><th>Paid by</th>
+          <th class="num">Total</th><th>Status</th>{% if can_manage %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for s, methods_text in rows %}
+        <tr class="{% if s.status == 'voided' %}inactive{% endif %}">
+          {% if can_manage %}
+          <td>
+            {% if not s.return_count %}
+              <input type="checkbox" class="sale-select-checkbox" value="{{ s.pk }}" aria-label="Select {{ s.invoice_no }}">
+            {% else %}
+              <input type="checkbox" disabled title="Sales with returns cannot be deleted">
+            {% endif %}
+          </td>
+          {% endif %}
+          <td><a href="{% url 'pos:sale_detail' s.pk %}"><strong>{{ s.invoice_no }}</strong></a></td>
+          <td>{{ s.created_at|date:"d-m-Y H:i" }}</td>
+          <td>
+            <span>{{ s.customer.name }}</span>
+            <button type="button"
+                    class="btn btn-link btn-sm p-0 ms-1 text-muted change-customer-btn"
+                    data-action="{% url 'pos:sale_customer' s.pk %}"
+                    data-invoice="{{ s.invoice_no }}"
+                    data-customer-id="{{ s.customer_id }}"
+                    title="Change customer"
+                    aria-label="Change customer for {{ s.invoice_no }}">
+              <i class="bi bi-pencil-square" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td>{{ s.cashier.get_full_name|default:s.cashier.username }}</td>
+          <td>{{ methods_text }}</td>
+          <td class="num">{{ s.total|floatformat:"2g" }}</td>
+          <td>
+            {% if s.status == 'voided' %}<span class="st st-out">Voided</span>
+            {% else %}<span class="st st-ok">Completed</span>{% endif %}
+            {% if s.return_count %}<span class="tag">Returns: {{ s.return_count }}</span>{% endif %}
+          </td>
+          {% if can_manage %}
+          <td>
+            {% if not s.return_count %}
+            <form method="post" action="{% url 'pos:sale_delete' s.pk %}" class="d-inline"
+                  onsubmit="return confirm('Delete {{ s.invoice_no }} and restore its stock?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash" aria-hidden="true"></i> Delete
+              </button>
+            </form>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{% if can_manage %}9{% else %}7{% endif %}" class="grid-empty">No bills match these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+  <div class="pager">
+    {% if page.has_previous %}<a href="?{{ querystring }}&page={{ page.previous_page_number }}">&laquo; Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?{{ querystring }}&page={{ page.next_page_number }}">Next &raquo;</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<div class="modal fade" id="changeCustomerModal" tabindex="-1" aria-labelledby="changeCustomerTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="changeCustomerForm">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="list">
+        <div class="modal-header">
+          <h5 class="modal-title" id="changeCustomerTitle">Change customer</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold" for="saleCustomerFilter">Find customer</label>
+            <input type="search" id="saleCustomerFilter" class="form-control form-control-sm" placeholder="Filter by name or phone" autocomplete="off">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="saleCustomerSelect">Select customer</label>
+            <select name="customer_id" id="saleCustomerSelect" class="form-select">
+              {% for c in customers %}
+                <option value="{{ c.pk }}" data-search="{{ c.name|lower }} {{ c.phone|default:''|lower }}">
+                  {{ c.name }}{% if c.phone %} ({{ c.phone }}){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="border-top pt-3">
+            <div class="small fw-semibold mb-2">Or add a new customer for this bill</div>
+            <div class="row g-2">
+              <div class="col-sm-7">
+                <input type="text" name="new_name" id="saleNewCustomerName" class="form-control form-control-sm" placeholder="New customer name" maxlength="200" autocomplete="off">
+              </div>
+              <div class="col-sm-5">
+                <input type="text" name="new_phone" id="saleNewCustomerPhone" class="form-control form-control-sm" placeholder="Phone (optional)" maxlength="15" autocomplete="off">
+              </div>
+            </div>
+            <div class="form-text">Leave blank to use the selected customer above.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-brand">Update customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const modalEl = document.getElementById("changeCustomerModal");
+    const formEl = document.getElementById("changeCustomerForm");
+    const titleEl = document.getElementById("changeCustomerTitle");
+    const filterEl = document.getElementById("saleCustomerFilter");
+    const selectEl = document.getElementById("saleCustomerSelect");
+    const newNameEl = document.getElementById("saleNewCustomerName");
+    const newPhoneEl = document.getElementById("saleNewCustomerPhone");
+
+    if (modalEl && formEl && selectEl && window.bootstrap) {
+      const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      const allOptions = Array.from(selectEl.options);
+
+      function filterOptions() {
+        const q = (filterEl.value || "").trim().toLowerCase();
+        allOptions.forEach((opt) => {
+          const hay = opt.dataset.search || opt.textContent.toLowerCase();
+          opt.hidden = Boolean(q) && !hay.includes(q);
+        });
+      }
+
+      if (filterEl) filterEl.addEventListener("input", filterOptions);
+
+      document.querySelectorAll(".change-customer-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          formEl.action = btn.dataset.action;
+          titleEl.textContent = "Change customer · " + btn.dataset.invoice;
+          if (filterEl) filterEl.value = "";
+          filterOptions();
+          selectEl.value = btn.dataset.customerId;
+          if (newNameEl) newNameEl.value = "";
+          if (newPhoneEl) newPhoneEl.value = "";
+          modal.show();
+        });
+      });
+    }
+  })();
+</script>
+{% if can_manage %}
+<script>
+  (function () {
+    const checkboxes = Array.from(document.querySelectorAll(".sale-select-checkbox"));
+    const selectAll = document.getElementById("selectAllSales");
+    const selectedCount = document.getElementById("selectedSaleCount");
+    const clearSelection = document.getElementById("clearSaleSelection");
+    const btnBulkDelete = document.getElementById("btnBulkDelete");
+    const bulkForm = document.getElementById("bulkDeleteForm");
+    const bulkInputs = document.getElementById("bulkDeleteInputs");
+
+    function updateSelection() {
+      const checked = checkboxes.filter((cb) => cb.checked);
+      if (selectedCount) selectedCount.textContent = String(checked.length);
+      if (clearSelection) clearSelection.hidden = checked.length === 0;
+      if (selectAll) {
+        selectAll.checked = checkboxes.length > 0 && checked.length === checkboxes.length;
+        selectAll.indeterminate = checked.length > 0 && checked.length < checkboxes.length;
+      }
+      if (btnBulkDelete) {
+        btnBulkDelete.disabled = checked.length === 0;
+        btnBulkDelete.classList.toggle("disabled", checked.length === 0);
+      }
+    }
+
+    checkboxes.forEach((cb) => cb.addEventListener("change", updateSelection));
+    if (selectAll) {
+      selectAll.addEventListener("change", () => {
+        checkboxes.forEach((cb) => { cb.checked = selectAll.checked; });
+        updateSelection();
+      });
+    }
+    if (clearSelection) {
+      clearSelection.addEventListener("click", () => {
+        checkboxes.forEach((cb) => { cb.checked = false; });
+        updateSelection();
+      });
+    }
+    if (btnBulkDelete && bulkForm && bulkInputs) {
+      btnBulkDelete.addEventListener("click", () => {
+        const checked = checkboxes.filter((cb) => cb.checked);
+        if (!checked.length) return;
+        if (!window.confirm(
+          `Delete ${checked.length} selected sale(s)? Stock will be restored and payment records will be removed.`
+        )) return;
+        bulkInputs.replaceChildren();
+        checked.forEach((cb) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = "sale_ids";
+          input.value = cb.value;
+          bulkInputs.appendChild(input);
+        });
+        bulkForm.submit();
+      });
+    }
+    updateSelection();
+  })();
+</script>
+{% endif %}
+{% endblock %}

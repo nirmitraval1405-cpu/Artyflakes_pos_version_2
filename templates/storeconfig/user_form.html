@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Edit user · {{ store_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="small text-muted mb-1">Store settings / Staff accounts</div>
+    <h3>Edit user: {{ target_user.username }}</h3>
+    <p class="mb-0">Rename the username, update details, role, active status, or set a new password.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'storeconfig:store' %}#staff-users"><i class="bi bi-arrow-left me-1"></i>Back to Store settings</a>
+</div>
+
+<div class="panel" style="max-width: 820px;">
+  <div class="panel-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="{{ form.username.id_for_label }}">{{ form.username.label }} *</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
+          {{ form.role }}
+          {% for error in form.role.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+          {{ form.first_name }}
+          {% for error in form.first_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+          {{ form.last_name }}
+          {% for error in form.last_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+          {{ form.phone }}
+          {% for error in form.phone.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+          {{ form.email }}
+          {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="{{ form.new_password.id_for_label }}">{{ form.new_password.label }}</label>
+          {{ form.new_password }}
+          {% if form.new_password.help_text %}<div class="form-text">{{ form.new_password.help_text }}</div>{% endif %}
+          {% for error in form.new_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="{{ form.confirm_password.id_for_label }}">{{ form.confirm_password.label }}</label>
+          {{ form.confirm_password }}
+          {% for error in form.confirm_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.is_active }}
+            <label class="form-check-label fw-semibold" for="{{ form.is_active.id_for_label }}">{{ form.is_active.label }}</label>
+          </div>
+          {% for error in form.is_active.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-brand" type="submit"><i class="bi bi-check2 me-1"></i>Save changes</button>
+        <a class="btn btn-outline-secondary" href="{% url 'storeconfig:store' %}#staff-users">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

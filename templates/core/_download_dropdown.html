@@ -1,0 +1,20 @@
+<div class="dm-wrap" id="dmWrap"
+     data-recent-url="{% url 'core:download_recent' %}"
+     data-clear-url="{% url 'core:download_clear' %}"
+     data-csrf="{{ csrf_token }}">
+  <button class="icon-btn dm-trigger" id="dmTrigger" type="button" aria-label="Downloads" aria-haspopup="true" aria-expanded="false" title="Downloads">
+    <i class="bi bi-download"></i>
+    <span class="dm-badge" id="dmBadge" hidden></span>
+  </button>
+  <div class="dm-dropdown" id="dmDropdown" role="region" aria-label="Recent downloads" hidden>
+    <div class="dm-head">
+      <strong>Recent Downloads</strong>
+      <a class="small text-decoration-none" href="{% url 'core:download_list' %}">View All</a>
+    </div>
+    <div class="dm-list" id="dmList"></div>
+    <div class="dm-foot">
+      <a href="{% url 'core:download_list' %}" class="text-decoration-none fw-semibold">View All Downloads</a>
+      <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none" id="dmClearBtn">Clear History</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Customers &amp; suppliers · Artyflakes POS{% endblock %}
+{% block extra_css %}<link href="{% static 'css/inventory.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h3>Customers &amp; suppliers</h3>
+    <p>
+      Management &bull; People
+      {% if kind %}&bull; showing {{ kind }}s only &ndash; <a href="{% url 'people:contact_list' %}">show all</a>{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <a class="tb" href="{{ request.get_full_path }}"><i class="bi bi-arrow-repeat"></i><span>Refresh</span></a>
+  <a class="tb" href="{% url 'people:contact_create' %}?type=customer"><i class="bi bi-person-plus"></i><span>Add customer</span></a>
+  <a class="tb" href="{% url 'people:contact_create' %}?type=supplier"><i class="bi bi-truck"></i><span>Add supplier</span></a>
+  <a class="tb disabled" id="btnEdit"><i class="bi bi-pencil"></i><span>Edit</span></a>
+  <a class="tb disabled" id="btnDelete"><i class="bi bi-trash"></i><span>Delete</span></a>
+  <button type="button" class="tb disabled" id="btnBulkDelete" disabled><i class="bi bi-trash3-fill"></i><span>Bulk delete</span></button>
+  <span class="tb disabled" title="Coming soon"><i class="bi bi-arrow-down"></i><span>Import</span></span>
+  <a class="tb" href="{% url 'people:contact_export' %}{% if kind %}?type={{ kind }}{% endif %}"><i class="bi bi-arrow-up"></i><span>Export</span></a>
+  <span class="tb disabled" title="Coming soon"><i class="bi bi-question-circle"></i><span>Help</span></span>
+</div>
+
+<section class="grid-panel">
+  <form class="grid-search" method="get">
+    <select name="type" class="grid-field" onchange="this.form.submit()" aria-label="Filter by customer or supplier">
+      <option value="" {% if not kind %}selected{% endif %}>All types</option>
+      <option value="customer" {% if kind == 'customer' %}selected{% endif %}>Customers</option>
+      <option value="supplier" {% if kind == 'supplier' %}selected{% endif %}>Suppliers</option>
+    </select>
+    <select name="field" class="grid-field" onchange="this.form.q.focus()">
+      {% for key, label in search_fields.items %}
+        <option value="{{ key }}" {% if key == field %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ q }}" placeholder="Search customers &amp; suppliers" autocomplete="off">
+    <i class="bi bi-search"></i>
+    <span class="count">Count: <strong>{{ total }}</strong></span>
+  </form>
+
+  <div class="px-3 py-2 border-bottom d-flex align-items-center gap-3 small text-muted">
+    <span><strong id="selectedContactCount">0</strong> selected</span>
+    <button type="button" id="clearContactSelection" class="btn btn-link btn-sm p-0" hidden>Clear selection</button>
+    <span>Tick contacts to bulk delete (contacts with sales/purchase history are archived instead).</span>
+  </div>
+  <form id="bulkDeleteForm" method="post" action="{% url 'people:contact_bulk_delete' %}" hidden>
+    {% csrf_token %}
+    <div id="bulkDeleteInputs"></div>
+  </form>
+
+  <div class="grid-wrap">
+    <table class="grid" id="partyRows">
+      <thead>
+        <tr>
+          <th style="width: 34px;"><input type="checkbox" id="selectAllContacts" aria-label="Select all contacts on this page"></th>
+          <th>Code</th><th>Name</th><th>Tax number</th><th>Address</th>
+          <th>Country</th><th>Phone number</th><th>Email</th><th>Type</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr data-pk="{{ r.pk }}" data-edit="{{ r.edit }}" data-delete="{{ r.delete }}" class="{% if r.inactive %}inactive{% endif %}">
+          <td>
+            {% if r.delete %}
+              <input type="checkbox" class="contact-select-checkbox" value="{{ r.pk }}" aria-label="Select {{ r.cells.1 }}">
+            {% endif %}
+          </td>
+          {% for cell in r.cells %}
+            <td>{{ cell }}{% if forloop.counter == 2 and r.inactive %} <span class="tag">Inactive</span>{% endif %}</td>
+          {% endfor %}
+          <td class="text-nowrap">
+            {% if r.edit %}
+              <a class="product-row-action" href="{{ r.edit }}" title="Edit {{ r.cells.1 }}" aria-label="Edit {{ r.cells.1 }}"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+              <a class="product-row-action is-danger" href="{{ r.delete }}" title="Delete {{ r.cells.1 }}" aria-label="Delete {{ r.cells.1 }}"><i class="bi bi-trash" aria-hidden="true"></i></a>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="grid-empty">Nothing matches this search.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+  <div class="pager">
+    {% if page.has_previous %}<a href="?{{ querystring }}&page={{ page.previous_page_number }}">&laquo; Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?{{ querystring }}&page={{ page.next_page_number }}">Next &raquo;</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const rows = Array.from(document.querySelectorAll("#partyRows tbody tr[data-pk]"));
+    const checkboxes = Array.from(document.querySelectorAll(".contact-select-checkbox"));
+    const selectAll = document.getElementById("selectAllContacts");
+    const selectedCount = document.getElementById("selectedContactCount");
+    const clearSelection = document.getElementById("clearContactSelection");
+    const btnEdit = document.getElementById("btnEdit");
+    const btnDelete = document.getElementById("btnDelete");
+    const btnBulkDelete = document.getElementById("btnBulkDelete");
+    const bulkForm = document.getElementById("bulkDeleteForm");
+    const bulkInputs = document.getElementById("bulkDeleteInputs");
+
+    function set(btn, url) {
+      if (url) { btn.href = url; btn.classList.remove("disabled"); }
+      else { btn.removeAttribute("href"); btn.classList.add("disabled"); }
+    }
+
+    function updateBulkSelection() {
+      const checked = checkboxes.filter((cb) => cb.checked);
+      selectedCount.textContent = String(checked.length);
+      clearSelection.hidden = checked.length === 0;
+      if (selectAll) {
+        selectAll.checked = checkboxes.length > 0 && checked.length === checkboxes.length;
+        selectAll.indeterminate = checked.length > 0 && checked.length < checkboxes.length;
+      }
+      if (btnBulkDelete) {
+        btnBulkDelete.disabled = checked.length === 0;
+        btnBulkDelete.classList.toggle("disabled", checked.length === 0);
+      }
+    }
+
+    rows.forEach((row) => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest("a, button, input, label")) return;
+        rows.forEach((r) => r.classList.remove("selected"));
+        row.classList.add("selected");
+        set(btnEdit, row.dataset.edit);      // empty for the Walk-in customer
+        set(btnDelete, row.dataset.delete);
+      });
+      row.addEventListener("dblclick", (e) => {
+        if (e.target.closest("a, button, input, label")) return;
+        if (row.dataset.edit) window.location.href = row.dataset.edit;
+      });
+    });
+
+    checkboxes.forEach((cb) => cb.addEventListener("change", updateBulkSelection));
+    if (selectAll) {
+      selectAll.addEventListener("change", () => {
+        checkboxes.forEach((cb) => { cb.checked = selectAll.checked; });
+        updateBulkSelection();
+      });
+    }
+    if (clearSelection) {
+      clearSelection.addEventListener("click", () => {
+        checkboxes.forEach((cb) => { cb.checked = false; });
+        updateBulkSelection();
+      });
+    }
+    if (btnBulkDelete && bulkForm && bulkInputs) {
+      btnBulkDelete.addEventListener("click", () => {
+        const checked = checkboxes.filter((cb) => cb.checked);
+        if (!checked.length) return;
+        if (!window.confirm(
+          `Delete ${checked.length} selected contact(s)? Contacts with sales or purchase history will be archived instead.`
+        )) return;
+        bulkInputs.replaceChildren();
+        checked.forEach((cb) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = "contact_ids";
+          input.value = cb.value;
+          bulkInputs.appendChild(input);
+        });
+        bulkForm.submit();
+      });
+    }
+    updateBulkSelection();
+  })();
+</script>
+{% endblock %}

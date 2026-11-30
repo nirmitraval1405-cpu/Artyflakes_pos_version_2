@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Downloads · {{ store_name }}{% endblock %}
+{% block extra_css %}<link href="{% static 'css/inventory.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h3>Download history</h3>
+    <p>Recent reports, invoices, receipts, and exports generated from your POS.</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <a class="tb" href="{{ request.get_full_path }}"><i class="bi bi-arrow-repeat"></i><span>Refresh</span></a>
+  <form method="post" action="{% url 'core:download_clear' %}" class="d-inline"
+        onsubmit="return confirm('Clear completed and failed download history?');">
+    {% csrf_token %}
+    <button type="submit" class="tb text-danger"><i class="bi bi-trash3"></i><span>Clear history</span></button>
+  </form>
+</div>
+
+<section class="grid-panel">
+  <form class="grid-search" method="get" style="flex-wrap: wrap;">
+    <select name="type" class="grid-field" onchange="this.form.submit()" aria-label="Filter by file type">
+      <option value="">All types</option>
+      {% for val, label in file_types %}
+        <option value="{{ val }}" {% if val == type_filter %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="grid-field" onchange="this.form.submit()" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      {% for val, label in statuses %}
+        <option value="{{ val }}" {% if val == status_filter %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    {% if type_filter or status_filter %}
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'core:download_list' %}">Clear filters</a>
+    {% endif %}
+    <span class="count ms-auto">Files: <strong>{{ total }}</strong></span>
+  </form>
+
+  <div class="grid-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>File name</th>
+          <th>Type</th>
+          <th class="num">Size</th>
+          <th>Status</th>
+          {% if is_admin %}<th>User</th>{% endif %}
+          <th>Date &amp; time</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page %}
+        <tr>
+          <td>
+            <strong>{{ item.file_name }}</strong>
+            {% if item.status == 'failed' and item.error_message %}
+              <div class="small text-danger">{{ item.error_message }}</div>
+            {% endif %}
+          </td>
+          <td><span class="dm-type dm-type--{{ item.file_type }}">{{ item.get_file_type_display }}</span></td>
+          <td class="num">{{ item.size_display }}</td>
+          <td>
+            {% if item.status == 'completed' and item.is_expired %}
+              <span class="st st-na">Expired</span>
+            {% elif item.status == 'completed' %}
+              <span class="st st-ok">Completed</span>
+            {% elif item.status == 'processing' %}
+              <span class="st st-low">Processing ({{ item.progress }}%)</span>
+            {% else %}
+              <span class="st st-out">Failed</span>
+            {% endif %}
+          </td>
+          {% if is_admin %}<td>{{ item.user.get_full_name|default:item.user.username }}</td>{% endif %}
+          <td>{{ item.created_at|date:"d-m-Y h:i A" }}</td>
+          <td>
+            {% if item.status == 'completed' and not item.is_expired and item.file_path %}
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'core:download_file' item.token %}">
+                <i class="bi bi-download me-1" aria-hidden="true"></i>Download again
+              </a>
+            {% else %}
+              <span class="text-muted small">Unavailable</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="{% if is_admin %}7{% else %}6{% endif %}" class="grid-empty">No downloads recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+  <div class="pager">
+    {% if page.has_previous %}<a href="?{{ querystring }}&page={{ page.previous_page_number }}">&laquo; Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?{{ querystring }}&page={{ page.next_page_number }}">Next &raquo;</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
