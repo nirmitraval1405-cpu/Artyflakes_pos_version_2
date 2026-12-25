@@ -557,12 +557,56 @@ def sale_detail(request, pk):
     completed = sale.status == Sale.Status.COMPLETED
     bill = _bill_context(request, sale)
     refunded_total = sum((r.refund_total for r in returns), Decimal("0"))
+    store = bill["store"]
+    created_local = timezone.localtime(sale.created_at)
+    qty_total = sum((item["qty"] for item in bill["items"]), Decimal("0"))
+    total_items_count = str(qty_total.normalize()) if qty_total == qty_total.to_integral_value() else f"{qty_total:.3f}".rstrip("0").rstrip(".")
+    wa_bill = {
+        "store": {
+            "name": store.get("name") or "Artyflakes",
+            "address": store.get("address") or "",
+            "gstin": store.get("gstin") or "",
+            "phone": store.get("phone") or "",
+            "email": store.get("email") or "",
+            "footer": store.get("footer") or "",
+        },
+        "invoice_no": sale.invoice_no,
+        "receipt_number": sale.invoice_no,
+        "receipt_created": created_local.strftime("%d-%m-%Y %H:%M"),
+        "cashier_name": bill["cashier_name"],
+        "customer_phone": sale.customer.phone or "",
+        "lines": [
+            {
+                "name": item["name"],
+                "qty": str(item["qty"].normalize()) if item["qty"] == item["qty"].to_integral_value() else f"{item['qty']:.3f}".rstrip("0").rstrip("."),
+                "base_rate": f"{item['base_rate']:.2f}",
+                "discount_label": item["discount_label"] or "",
+                "amount": f"{item['total']:.2f}",
+            }
+            for item in bill["items"]
+        ],
+        "total_items_count": total_items_count or str(len(bill["items"])),
+        "cart_discount_amount": f"{sale.bill_discount:.2f}",
+        "cart_discount_label": bill["cart_discount_label"],
+        "receipt_subtotal": f"{bill['receipt_subtotal']:.2f}",
+        "tax": f"{sale.tax_total:.2f}",
+        "tax_label": bill["tax_label"],
+        "total": f"{sale.total:.2f}",
+        "payment_lines": [
+            {"label": p["label"], "amount": f"{p['amount']:.2f}"}
+            for p in bill["pay_lines"]
+        ],
+        "paid_amount": f"{sale.amount_paid:.2f}",
+        "change": f"{sale.change_due:.2f}",
+        "due": f"{bill['balance_due']:.2f}",
+    }
 
     return render(request, "pos/sale_detail.html", {
         "sale": sale, "rows": rows, "returns": returns,
         "pay_lines": bill["pay_lines"],
         "paid_total": bill["paid_total"], "balance_due": bill["balance_due"],
         "refunded": refunded_total,
+        "wa_bill": wa_bill,
         "customers": Contact.objects.filter(is_customer=True, is_active=True).order_by("-is_system", "name"),
         "can_return": admin and completed and any_left,
         "can_void": admin and completed and not returns,

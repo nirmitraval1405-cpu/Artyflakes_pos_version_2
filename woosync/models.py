@@ -35,7 +35,7 @@ class SyncState(models.Model):
     stock_batch_size = models.PositiveSmallIntegerField(default=10)
     clean_stock_requests = models.PositiveSmallIntegerField(default=0)
     stock_worker_lock_until = models.DateTimeField(null=True, blank=True)
-    stock_worker_token = models.UUIDField(null=True, blank=True)
+    stock_worker_token = models.CharField(max_length=64, null=True, blank=True)
     stock_last_success_at = models.DateTimeField(null=True, blank=True)
     stock_last_error = models.TextField(blank=True)
     orders_last_polled_at = models.DateTimeField(null=True, blank=True)

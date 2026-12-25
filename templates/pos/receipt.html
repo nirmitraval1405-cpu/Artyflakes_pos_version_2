@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Receipt {{ sale.invoice_no }}</title>
   <link href="{% static 'css/bill.css' %}" rel="stylesheet">
+  <link href="{% static 'css/direct-print.css' %}?v=1" rel="stylesheet">
   <style>
     @page { size: {{ ps.receipt_width_mm }}mm auto; margin: 3mm; }
     .r-sheet { width: {{ ps.receipt_inner_mm }}mm; }
@@ -17,11 +18,12 @@
     {% if ps.font_css %}body.receipt { font-family: {{ ps.font_css|safe }}; }{% endif %}
   </style>
 </head>
-<body class="receipt">
+<body class="receipt" data-store-scope="{{ store.name|default:'artyflakes'|slugify }}">
 <div class="no-print">
-  <button onclick="window.print()">Print</button>
+  <button type="button" id="receiptDirectPrintBtn">Print</button>
+  <button type="button" onclick="window.print()">Browser Print</button>
   <a href="{% url 'pos:receipt_pdf' sale.pk %}"><button type="button">Download PDF</button></a>
-  <button onclick="window.close()">Close</button>
+  <button type="button" onclick="window.close()">Close</button>
 </div>
 
 <div class="r-sheet">
@@ -91,8 +93,22 @@
   </div>
 </div>
 
+<script src="{% static 'js/qz-tray-bridge.js' %}?v=4"></script>
 <script>
 (function () {
+  var widthMm = {{ ps.receipt_width_mm }};
+  function doDirectPrint() {
+    if (!window.ArtyflakesPrint) { window.print(); return; }
+    var sheet = document.querySelector(".r-sheet");
+    var estHeightMm = sheet ? Math.max(80, Math.ceil((sheet.scrollHeight * 25.4) / 96) + 8) : 200;
+    window.ArtyflakesPrint.printCurrentPage(
+      "receipt",
+      { widthMm: widthMm, heightMm: estHeightMm, marginMm: 0, scaleContent: false, rasterize: false },
+      function () { window.print(); }
+    );
+  }
+  var btn = document.getElementById("receiptDirectPrintBtn");
+  if (btn) btn.addEventListener("click", doDirectPrint);
   var auto = {{ autoprint|yesno:"true,false" }};
   if (!auto) return;
   window.addEventListener("load", function () { window.print(); });

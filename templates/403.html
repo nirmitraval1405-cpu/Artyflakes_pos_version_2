@@ -1,0 +1,146 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#504041">
+  <title>403 · Access denied · Artyflakes POS</title>
+  <link rel="icon" type="image/png" href="{% static 'pwa/icon-192.png' %}">
+  <style>
+    :root {
+      --bg: #FFF9F7;
+      --card: #FFFFFF;
+      --border: #EADFE0;
+      --primary: #504041;
+      --secondary: #C69C6D;
+      --danger: #C77B7B;
+      --muted: #8A7778;
+      --cream: #FFF0F0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: var(--bg);
+      color: var(--primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .fb-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2.25rem 1.75rem;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(80, 64, 65, 0.08);
+    }
+    .fb-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      object-fit: contain;
+      margin-bottom: 1rem;
+    }
+    .fb-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      background: var(--cream);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.75rem;
+    }
+    .fb-code {
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--danger);
+      margin: 0 0 0.45rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    p {
+      margin: 0 0 1.4rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+    .fb-actions {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 10px;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 1.15rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      background: #fff;
+      color: var(--primary);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      background: var(--cream);
+    }
+    .fb-foot {
+      margin-top: 1.35rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="fb-card" role="main">
+    <img class="fb-icon" src="{% static 'pwa/icon-192.png' %}" alt="Artyflakes POS" onerror="this.style.display='none'">
+    <div><span class="fb-badge">Error 403 · Forbidden</span></div>
+    <div class="fb-code">403</div>
+    <h1>Access denied</h1>
+    <p>
+      You do not have permission to open this page or perform this action.
+      If you need access, please ask a store administrator or sign in with an admin account.
+    </p>
+    <div class="fb-actions">
+      <a class="btn-primary" href="{% url 'pos:screen' %}">Go to POS</a>
+      <button type="button" class="btn-secondary" onclick="if (history.length > 1) history.back(); else window.location.href='/';">Go Back</button>
+    </div>
+    <div class="fb-foot">Artyflakes POS</div>
+  </main>
+</body>
+</html>

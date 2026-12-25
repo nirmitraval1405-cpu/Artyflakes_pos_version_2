@@ -666,9 +666,15 @@
   }
   updateSelection();
 
-  const printProducts = () => window.print();
+  const printProducts = () => {
+    if (window.ArtyflakesPrint && window.ArtyflakesPrint.getPrefs("report").autoDirect) {
+      window.ArtyflakesPrint.printCurrentPage("report", {}, () => window.print());
+      return;
+    }
+    window.print();
+  };
   document.getElementById("printProducts")?.addEventListener("click", printProducts);
-  document.getElementById("saveProductsPdf")?.addEventListener("click", printProducts);
+  document.getElementById("saveProductsPdf")?.addEventListener("click", () => window.print());
   const productSort = document.getElementById("productSort");
   document.getElementById("sortProducts")?.addEventListener("click", () => {
     if (!productSort) return;

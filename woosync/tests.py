@@ -460,3 +460,32 @@ class WooSyncCommandsAndEndpointTests(TestCase):
         payload = ok.json()
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["jobs"]["processed"], 1)
+
+    def test_stock_update_dispatches_only_when_inline_worker_enabled(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            with patch("woosync.stock_sync.dispatch_stock_sync") as mock_dispatch:
+                StockMovement.objects.create(
+                    product=self.product,
+                    quantity=Decimal("2.000"),
+                    movement_type=StockMovement.Type.ADJUSTMENT,
+                )
+        self.assertEqual(mock_dispatch.call_count, 0)
+        self.assertEqual(
+            ProductSyncJob.objects.filter(
+                product=self.product, event_type="stock", status=ProductSyncJob.Status.PENDING
+            ).count(),
+            1,
+        )
+
+        enabled_cfg = {**_base_woosync(), "INLINE_WORKER": True}
+        with override_settings(WOOSYNC=enabled_cfg):
+            with self.captureOnCommitCallbacks(execute=True):
+                with patch("woosync.stock_sync.dispatch_stock_sync") as mock_dispatch:
+                    StockMovement.objects.create(
+                        product=self.product,
+                        quantity=Decimal("1.000"),
+                        movement_type=StockMovement.Type.ADJUSTMENT,
+                    )
+        self.assertEqual(mock_dispatch.call_count, 1)
+        job = ProductSyncJob.objects.get(product=self.product, event_type="stock")
+        self.assertEqual(job.stock_quantity, Decimal("7"))

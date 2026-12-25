@@ -78,10 +78,25 @@
 
   // ---------- Printing ----------
   function printDoc(kind) {
-    const w = window.open(urlFor(screenEl.dataset[kind + "Url"], sale.sale_id) + "?print=1", "_blank");
-    if (!w) message("The print window was blocked. Allow pop-ups for this site and try again.");
-    else if (kind === "invoice" && screenEl.dataset.pdf === "1") message("");
-    return w;
+    const docUrl = urlFor(screenEl.dataset[kind + "Url"], sale.sale_id);
+    const openBrowserFallback = function () {
+      const w = window.open(docUrl + "?print=1", "_blank");
+      if (!w) message("The print window was blocked. Allow pop-ups for this site and try again.");
+      else if (kind === "invoice" && screenEl.dataset.pdf === "1") message("");
+      return w;
+    };
+    if (window.ArtyflakesPrint && window.ArtyflakesPrint.getPrefs(kind).autoDirect) {
+      message("Sending " + kind + " to printer...");
+      void window.ArtyflakesPrint.printUrl(kind, docUrl, {}, openBrowserFallback).then(function (res) {
+        if (res && res.ok) {
+          message("Printed directly to " + res.printer + ".");
+        } else if (res && !res.skipped) {
+          message("Direct print unavailable. Use the Browser Print option shown in the notification.");
+        }
+      });
+      return null;
+    }
+    return openBrowserFallback();
   }
 
   // ---------- WhatsApp ----------

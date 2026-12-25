@@ -4,11 +4,11 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="small text-muted mb-1">Store settings / Staff accounts</div>
+    <div class="small text-muted mb-1">System / Users</div>
     <h3>Edit user: {{ target_user.username }}</h3>
     <p class="mb-0">Rename the username, update details, role, active status, or set a new password.</p>
   </div>
-  <a class="btn btn-outline-secondary" href="{% url 'storeconfig:store' %}#staff-users"><i class="bi bi-arrow-left me-1"></i>Back to Store settings</a>
+  <a class="btn btn-outline-secondary" href="{% url 'storeconfig:user_list' %}"><i class="bi bi-arrow-left me-1"></i>Back to Users</a>
 </div>
 
 <div class="panel" style="max-width: 820px;">
@@ -70,7 +70,7 @@
 
       <div class="mt-4 d-flex gap-2">
         <button class="btn btn-brand" type="submit"><i class="bi bi-check2 me-1"></i>Save changes</button>
-        <a class="btn btn-outline-secondary" href="{% url 'storeconfig:store' %}#staff-users">Cancel</a>
+        <a class="btn btn-outline-secondary" href="{% url 'storeconfig:user_list' %}">Cancel</a>
       </div>
     </form>
   </div>

@@ -21,6 +21,7 @@
 <div class="toolbar">
   <a class="tb" href="{% url 'pos:sale_list' %}"><i class="bi bi-arrow-left"></i><span>Sales list</span></a>
   <a class="tb" href="{% url 'pos:receipt' sale.pk %}" target="_blank"><i class="bi bi-receipt"></i><span>Receipt</span></a>
+  <button class="tb" type="button" id="waBillBtn"><i class="bi bi-whatsapp"></i><span>WhatsApp bill</span></button>
   <a class="tb" href="{% url 'pos:receipt_pdf' sale.pk %}" data-download-track><i class="bi bi-file-earmark-pdf"></i><span>Receipt PDF</span></a>
   <a class="tb" href="{% url 'pos:invoice' sale.pk %}" target="_blank"><i class="bi bi-printer"></i><span>Invoice</span></a>
   <a class="tb" href="{% url 'pos:invoice_pdf' sale.pk %}" data-download-track><i class="bi bi-file-earmark-pdf"></i><span>Invoice PDF</span></a>
@@ -34,6 +35,20 @@
     <button class="tb text-danger" type="submit"><i class="bi bi-x-circle"></i><span>Void sale</span></button>
   </form>
   {% endif %}
+</div>
+
+<div id="waBillPanel" class="grid-panel mb-3" hidden>
+  <div class="p-3 d-flex flex-wrap align-items-end gap-2">
+    <div style="min-width: 240px; flex: 1 1 240px; max-width: 340px;">
+      <label class="form-label small text-muted mb-1" for="waBillPhone">Customer WhatsApp number</label>
+      <input type="tel" id="waBillPhone" class="form-control form-control-sm" placeholder="10-digit mobile number" inputmode="numeric" autocomplete="tel" value="{{ sale.customer.phone|default:'' }}">
+    </div>
+    <button type="button" id="waBillSend" class="btn btn-sm btn-success">
+      <i class="bi bi-whatsapp me-1"></i>Send on WhatsApp
+    </button>
+    <button type="button" id="waBillClose" class="btn btn-sm btn-outline-secondary">Close</button>
+    <div id="waBillError" class="text-danger small w-100" hidden></div>
+  </div>
 </div>
 
 {% if sale.status == 'voided' %}
@@ -163,4 +178,91 @@
     </section>
   </div>
 </div>
+{{ wa_bill|json_script:"waBillData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+  const btn = document.getElementById("waBillBtn");
+  const panel = document.getElementById("waBillPanel");
+  const phoneEl = document.getElementById("waBillPhone");
+  const sendBtn = document.getElementById("waBillSend");
+  const closeBtn = document.getElementById("waBillClose");
+  const errEl = document.getElementById("waBillError");
+  const dataEl = document.getElementById("waBillData");
+  if (!btn || !panel || !dataEl) return;
+
+  const bill = JSON.parse(dataEl.textContent);
+
+  function waNumber(raw) {
+    let d = String(raw || "").replace(/\D/g, "");
+    if (d.length === 11 && d[0] === "0") d = d.slice(1);
+    if (d.length === 10) d = "91" + d;
+    return /^91[6-9]\d{9}$/.test(d) ? d : null;
+  }
+
+  function waText() {
+    const store = bill.store || {};
+    const out = ["*" + (store.name || "Artyflakes") + "*"];
+    if (store.address) out.push(store.address);
+    if (store.gstin) out.push("Tax/GST No.: " + store.gstin);
+    if (store.phone) out.push("Phone: " + store.phone);
+    if (store.email) out.push("Email: " + store.email);
+    out.push("www.Artyflakes.com", "", "Receipt No.: " + (bill.receipt_number || bill.invoice_no));
+    out.push("Date & Time: " + bill.receipt_created);
+    out.push("User: " + (bill.cashier_name || ""), "", "----------------------------------------");
+    (bill.lines || []).forEach((l) => {
+      out.push(l.name);
+      out.push(
+        l.qty + "x ₹" + l.base_rate
+          + (l.discount_label ? " (" + l.discount_label + ")" : "")
+          + "  =  ₹" + l.amount
+      );
+    });
+    out.push("----------------------------------------", "Items count: " + bill.total_items_count);
+    if (bill.cart_discount_amount !== "0.00") {
+      out.push("Cart discount (" + bill.cart_discount_label + "): -₹" + bill.cart_discount_amount);
+    }
+    out.push("Subtotal: ₹" + bill.receipt_subtotal);
+    if (bill.tax !== "0.00") out.push((bill.tax_label || "Tax (GST included)") + ": ₹" + bill.tax);
+    out.push("*TOTAL: ₹" + bill.total + "*");
+    (bill.payment_lines || []).forEach((p) => out.push(p.label + ": ₹" + p.amount));
+    out.push("Paid amount: ₹" + bill.paid_amount, "Change: ₹" + bill.change);
+    if (bill.due !== "0.00") out.push("Balance due: ₹" + bill.due);
+    if (store.footer) out.push("", store.footer);
+    out.push("", "Our Website", "www.Artyflakes.com", "Artyflakes Brand", "Manage By Hitesh Sales");
+    return out.join("\n");
+  }
+
+  function openWhatsApp() {
+    const number = waNumber(phoneEl.value);
+    if (!number) {
+      errEl.textContent = "Enter a valid 10-digit Indian mobile number.";
+      errEl.hidden = false;
+      phoneEl.focus();
+      return;
+    }
+    errEl.hidden = true;
+    window.open("https://wa.me/" + number + "?text=" + encodeURIComponent(waText()), "_blank", "noopener");
+  }
+
+  btn.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    errEl.hidden = true;
+    if (!panel.hidden) {
+      if (!phoneEl.value && bill.customer_phone) phoneEl.value = bill.customer_phone;
+      phoneEl.focus();
+      phoneEl.select();
+    }
+  });
+  closeBtn.addEventListener("click", () => { panel.hidden = true; errEl.hidden = true; });
+  sendBtn.addEventListener("click", openWhatsApp);
+  phoneEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); openWhatsApp(); }
+    if (e.key === "Escape") { panel.hidden = true; errEl.hidden = true; }
+  });
+})();
+</script>
 {% endblock %}

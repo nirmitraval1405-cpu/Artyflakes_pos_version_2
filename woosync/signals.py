@@ -85,7 +85,7 @@ def _enqueue_product_change(product_id, event_type, fields):
     fields = list(fields)
     if "stock" in fields:
         fields.remove("stock")
-        enqueue_stock_sync_for_products([product_id], dispatch=False)
+        enqueue_stock_sync_for_products([product_id], dispatch=True)
     if fields:
         product = Product.objects.filter(pk=product_id).first()
         if product is not None:

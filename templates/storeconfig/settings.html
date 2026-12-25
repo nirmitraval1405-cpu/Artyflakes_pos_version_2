@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Store settings · {{ store_name }}{% endblock %}
 
 {% block content %}
@@ -7,6 +8,7 @@
     <h3>Store settings</h3>
     <p>Manage the business details printed on receipts and invoices.</p>
   </div>
+  <a class="btn btn-outline-secondary" href="{% url 'storeconfig:user_list' %}"><i class="bi bi-people me-1"></i>Manage users</a>
 </div>
 
 <div class="panel" style="max-width: 980px;">
@@ -100,122 +102,6 @@
   </div>
 </div>
 
-<div class="panel mt-4" id="staff-users" style="max-width: 980px;">
-  <div class="panel-body">
-    <h5 class="mb-1">Staff accounts &amp; passwords</h5>
-    <p class="small text-muted border-bottom pb-2 mb-3">Create new POS users (Cashier or Admin) and set or reset their passwords.</p>
-
-    <form method="post" action="{% url 'storeconfig:user_create' %}" novalidate class="mb-4">
-      {% csrf_token %}
-      {% if user_form.non_field_errors %}
-        <div class="alert alert-danger">{{ user_form.non_field_errors }}</div>
-      {% endif %}
-      <div class="row g-3">
-        <div class="col-md-4">
-          <label class="form-label fw-semibold" for="{{ user_form.username.id_for_label }}">{{ user_form.username.label }} *</label>
-          {{ user_form.username }}
-          {% for error in user_form.username.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold" for="{{ user_form.first_name.id_for_label }}">{{ user_form.first_name.label }}</label>
-          {{ user_form.first_name }}
-          {% for error in user_form.first_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold" for="{{ user_form.last_name.id_for_label }}">{{ user_form.last_name.label }}</label>
-          {{ user_form.last_name }}
-          {% for error in user_form.last_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold" for="{{ user_form.role.id_for_label }}">{{ user_form.role.label }}</label>
-          {{ user_form.role }}
-          {% for error in user_form.role.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold" for="{{ user_form.phone.id_for_label }}">{{ user_form.phone.label }}</label>
-          {{ user_form.phone }}
-          {% for error in user_form.phone.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold" for="{{ user_form.email.id_for_label }}">{{ user_form.email.label }}</label>
-          {{ user_form.email }}
-          {% for error in user_form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-semibold" for="{{ user_form.password1.id_for_label }}">{{ user_form.password1.label }} *</label>
-          {{ user_form.password1 }}
-          {% for error in user_form.password1.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-semibold" for="{{ user_form.password2.id_for_label }}">{{ user_form.password2.label }} *</label>
-          {{ user_form.password2 }}
-          {% for error in user_form.password2.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-        </div>
-      </div>
-      <div class="mt-3">
-        <button class="btn btn-brand" type="submit"><i class="bi bi-person-plus me-1"></i>Create user</button>
-      </div>
-    </form>
-
-    <h6 class="border-bottom pb-2 mb-2">Existing users ({{ staff_users|length }})</h6>
-    <div class="table-responsive">
-      <table class="table table-sm align-middle mb-0">
-        <thead>
-          <tr>
-            <th>Username</th>
-            <th>Name</th>
-            <th>Role</th>
-            <th>Phone</th>
-            <th>Status</th>
-            <th>Reset password</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for u in staff_users %}
-          <tr class="{% if not u.is_active %}text-muted{% endif %}">
-            <td><strong>{{ u.username }}</strong>{% if u.pk == request.user.pk %} <span class="badge text-bg-light">You</span>{% endif %}</td>
-            <td>{{ u.get_full_name|default:"—" }}</td>
-            <td>{{ u.get_role_display }}</td>
-            <td>{{ u.phone|default:"—" }}</td>
-            <td>
-              {% if u.is_active %}<span class="badge text-bg-success">Active</span>
-              {% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
-            </td>
-            <td>
-              <form method="post" action="{% url 'storeconfig:user_password' u.pk %}" class="d-flex gap-1 align-items-center flex-wrap">
-                {% csrf_token %}
-                <input type="password" name="new_password" class="form-control form-control-sm" style="width: 130px;" placeholder="New password" autocomplete="new-password" required>
-                <input type="password" name="confirm_password" class="form-control form-control-sm" style="width: 130px;" placeholder="Confirm" autocomplete="new-password" required>
-                <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
-              </form>
-            </td>
-            <td>
-              <div class="d-flex gap-1 align-items-center flex-wrap">
-                <a href="{% url 'storeconfig:user_update' u.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                {% if u.pk != request.user.pk %}
-                <form method="post" action="{% url 'storeconfig:user_toggle' u.pk %}" class="d-inline">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
-                    {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
-                  </button>
-                </form>
-                <form method="post" action="{% url 'storeconfig:user_delete' u.pk %}" class="d-inline"
-                      onsubmit="return confirm('Permanently delete user {{ u.username }} from the database?');">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
-                {% endif %}
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
 <div class="panel mt-4" id="pwaSettingsCard" style="max-width: 980px;">
   <div class="panel-body">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -243,4 +129,126 @@
     </div>
   </div>
 </div>
+
+<div class="panel mt-4" id="printerSettingsCard" style="max-width: 980px;">
+  <div class="panel-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+          <h5 class="mb-0">Direct Printing (Local Python Agent)</h5>
+          <span class="dp-status-pill is-checking" id="qzStatusPill">Checking...</span>
+        </div>
+        <p class="text-muted small mb-0" id="qzStatusMsg">
+          Send barcode labels, receipts, and invoices directly to any Windows printer using your own local print agent (no third-party apps, no Chrome print preview).
+        </p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="qzRefreshBtn">
+          <i class="bi bi-arrow-clockwise me-1"></i>Refresh printers
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="qzReconnectBtn">
+          <i class="bi bi-plug me-1"></i>Reconnect
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label fw-semibold" for="qzDocType">Document type</label>
+        <select id="qzDocType" class="form-select">
+          <option value="label">Barcode labels &amp; price tags</option>
+          <option value="receipt">Thermal sales receipt</option>
+          <option value="invoice">A4 / A5 invoice</option>
+          <option value="report">Reports &amp; product lists</option>
+        </select>
+        <div class="form-text">Saved per computer and browser profile — different counters can use different printers.</div>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label fw-semibold" for="qzPrinterSelect">Default printer on this computer</label>
+        <select id="qzPrinterSelect" class="form-select">
+          <option value="">Use computer default printer</option>
+        </select>
+      </div>
+
+      <div class="col-12">
+        <div class="d-flex flex-wrap align-items-center gap-2 small">
+          <span class="text-muted fw-semibold">Quick label/paper presets:</span>
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-qz-preset="50.8,25.4,0,1">2&times;1 in Label (50.8&times;25.4 mm)</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-qz-preset="50.8,38.1,0,1">2&times;1.5 in Label (50.8&times;38.1 mm)</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-qz-preset="80,200,0,0">80 mm Receipt</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-qz-preset="58,200,0,0">58 mm Receipt</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-qz-preset="210,297,5,0">A4 Sheet</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-qz-preset="148,210,5,0">A5 Sheet</button>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold" for="qzWidthMm">Width (mm)</label>
+        <input id="qzWidthMm" type="number" step="0.1" min="10" max="600" class="form-control">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold" for="qzHeightMm">Height (mm)</label>
+        <input id="qzHeightMm" type="number" step="0.1" min="10" max="1000" class="form-control">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold" for="qzMarginMm">Margin (mm)</label>
+        <input id="qzMarginMm" type="number" step="0.5" min="0" max="50" class="form-control">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold" for="qzCopies">Default copies</label>
+        <input id="qzCopies" type="number" min="1" max="100" class="form-control">
+      </div>
+
+      <div class="col-6 col-md-4">
+        <label class="form-label fw-semibold" for="qzOrientation">Orientation</label>
+        <select id="qzOrientation" class="form-select">
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="form-label fw-semibold" for="qzDensity">Print density (DPI)</label>
+        <select id="qzDensity" class="form-select">
+          <option value="150">150 DPI (Draft)</option>
+          <option value="203">203 DPI (Standard thermal)</option>
+          <option value="300">300 DPI (High quality / laser)</option>
+          <option value="600">600 DPI (Ultra crisp)</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-4 d-flex flex-column justify-content-end gap-1">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="qzAutoDirect">
+          <label class="form-check-label small" for="qzAutoDirect">Bypass Chrome dialog (direct print)</label>
+        </div>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="qzRasterize">
+          <label class="form-check-label small" for="qzRasterize">Rasterize labels (crisp barcodes)</label>
+        </div>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="qzScaleContent">
+          <label class="form-check-label small" for="qzScaleContent">Scale content to fit paper</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+      <button type="button" class="btn btn-brand" id="qzSaveBtn">Save printer settings</button>
+      <button type="button" class="btn btn-outline-secondary" id="qzTestBtn">
+        <i class="bi bi-printer me-1"></i>Send test print
+      </button>
+    </div>
+
+    <div id="qzFeedback" hidden></div>
+
+    <div class="alert alert-light border mt-3 mb-0 small">
+      <strong>How to start on this Windows computer (no third-party app needed):</strong>
+      Double-click <code>print_agent\start_print_agent.bat</code> in your project folder (listens locally on <code>http://127.0.0.1:9191</code>), then click <strong>Refresh printers</strong> above.
+      Put a shortcut in <code>shell:startup</code> to start automatically when Windows boots.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/printer-settings.js' %}?v=3"></script>
 {% endblock %}

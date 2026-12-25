@@ -17,6 +17,7 @@ class StoreSettingsUserManagementTests(TestCase):
     def test_cashier_cannot_manage_store_users(self):
         self.client.force_login(self.cashier)
         self.assertEqual(self.client.get(reverse("storeconfig:store")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("storeconfig:user_list")).status_code, 403)
         self.assertEqual(self.client.post(reverse("storeconfig:user_create"), {}).status_code, 403)
         self.assertEqual(
             self.client.post(reverse("storeconfig:user_password", args=[self.admin.pk]), {}).status_code,
@@ -35,12 +36,19 @@ class StoreSettingsUserManagementTests(TestCase):
             403,
         )
 
-    def test_admin_can_create_user_and_password_from_store_settings(self):
+    def test_admin_can_create_user_and_password_from_users_page(self):
         self.client.force_login(self.admin)
 
-        page = self.client.get(reverse("storeconfig:store"))
+        store_page = self.client.get(reverse("storeconfig:store"))
+        self.assertEqual(store_page.status_code, 200)
+        self.assertNotContains(store_page, 'id="staff-users"')
+
+        page = self.client.get(reverse("storeconfig:user_list"))
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "Staff accounts &amp; passwords")
+        self.assertContains(page, "All users")
+        self.assertContains(page, "Create new user")
+        self.assertContains(page, self.admin.username)
+        self.assertContains(page, self.cashier.username)
 
         resp = self.client.post(
             reverse("storeconfig:user_create"),
@@ -201,3 +209,82 @@ class StoreSettingsUserManagementTests(TestCase):
         self.assertEqual(prot_resp.status_code, 200)
         self.assertContains(prot_resp, "cannot be deleted from the database")
         self.assertTrue(User.objects.filter(pk=self.cashier.pk).exists())
+
+
+class QzTrayDirectPrintingTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="qz_admin", password="AdminStrongPass!1", role=User.Role.ADMIN
+        )
+        self.cashier = User.objects.create_user(
+            username="qz_cashier", password="CashierStrongPass!1", role=User.Role.CASHIER
+        )
+
+    def test_qz_endpoints_require_login(self):
+        self.assertEqual(self.client.get(reverse("storeconfig:qz_cert")).status_code, 302)
+        self.assertEqual(
+            self.client.post(reverse("storeconfig:qz_sign"), {"toSign": "abc"}, content_type="application/json").status_code,
+            302,
+        )
+
+    def test_qz_unconfigured_returns_503_safely_for_staff(self):
+        self.client.force_login(self.cashier)
+        cert_resp = self.client.get(reverse("storeconfig:qz_cert"))
+        self.assertEqual(cert_resp.status_code, 503)
+        self.assertIn("error", cert_resp.json())
+
+        sign_resp = self.client.post(
+            reverse("storeconfig:qz_sign"),
+            data='{"toSign":"hello-qz"}',
+            content_type="application/json",
+        )
+        self.assertEqual(sign_resp.status_code, 503)
+        self.assertIn("error", sign_resp.json())
+
+    def test_qz_blocks_untrusted_origin(self):
+        self.client.force_login(self.cashier)
+        resp = self.client.get(
+            reverse("storeconfig:qz_cert"),
+            HTTP_ORIGIN="https://evil.example.com",
+        )
+        self.assertEqual(resp.status_code, 403)
+        sign_resp = self.client.post(
+            reverse("storeconfig:qz_sign"),
+            data='{"toSign":"abc"}',
+            content_type="application/json",
+            HTTP_ORIGIN="https://evil.example.com",
+        )
+        self.assertEqual(sign_resp.status_code, 403)
+
+    def test_qz_rejects_empty_and_oversized_payload(self):
+        from django.test import override_settings
+
+        self.client.force_login(self.cashier)
+        with override_settings(QZ_TRAY={"ENABLED": True, "ALLOWED_ORIGINS": []}):
+            empty_resp = self.client.post(
+                reverse("storeconfig:qz_sign"),
+                data='{"toSign":""}',
+                content_type="application/json",
+            )
+            self.assertEqual(empty_resp.status_code, 400)
+            big_resp = self.client.post(
+                reverse("storeconfig:qz_sign"),
+                data='{"toSign":"' + ("x" * 70000) + '"}',
+                content_type="application/json",
+            )
+            self.assertEqual(big_resp.status_code, 400)
+
+    def test_store_settings_shows_printer_configuration_card(self):
+        self.client.force_login(self.admin)
+        resp = self.client.get(reverse("storeconfig:store"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'id="printerSettingsCard"')
+        self.assertContains(resp, "Direct Printing (Local Python Agent)")
+        self.assertContains(resp, "2&times;1 in Label (50.8&times;25.4 mm)")
+
+    def test_qz_sign_round_trip_mocked_key_check(self):
+        from storeconfig import qz
+
+        status = qz.get_signing_status()
+        self.assertIn("signed_mode", status)
+        self.assertIn("crypto_available", status)

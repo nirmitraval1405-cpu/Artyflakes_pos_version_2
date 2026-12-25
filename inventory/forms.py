@@ -159,7 +159,7 @@ class ProductForm(forms.ModelForm):
             self.fields["gallery_images"].help_text = (
                 "Select more images to add. Existing images are shown below."
             )
-        self.fields["category"].queryset = Category.objects.filter(
+        self.fields["category"].queryset = Category.objects.select_related("parent").filter(
             Q(is_active=True) | Q(pk=self.instance.category_id)
         ).order_by("name")
         self.fields["brand"].queryset = Brand.objects.filter(

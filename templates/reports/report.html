@@ -7,7 +7,8 @@
 <div class="rv-bar">
   <a class="btn btn-outline-secondary btn-sm" href="{% url 'reports:index' %}?{{ back_query }}"><i class="bi bi-arrow-left"></i> Back to reports</a>
   <div class="d-flex gap-2">
-    <button class="btn btn-brand btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Print / Save as PDF</button>
+    <button type="button" class="btn btn-brand btn-sm" id="reportDirectPrintBtn"><i class="bi bi-printer"></i> Print</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-window"></i> Browser Print / PDF</button>
     <a class="btn btn-outline-danger btn-sm" href="?{{ request.GET.urlencode }}&format=pdf" data-download-track><i class="bi bi-file-earmark-pdf"></i> Download PDF</a>
     <a class="btn btn-gold btn-sm" href="?{{ request.GET.urlencode }}&format=csv" data-download-track><i class="bi bi-file-earmark-excel"></i> Excel (CSV)</a>
   </div>
@@ -109,5 +110,14 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+document.getElementById("reportDirectPrintBtn")?.addEventListener("click", function () {
+  if (window.ArtyflakesPrint && window.ArtyflakesPrint.getPrefs("report").autoDirect) {
+    window.ArtyflakesPrint.printCurrentPage("report", {}, function () { window.print(); });
+  } else {
+    window.print();
+  }
+});
+</script>
 {% if autoprint %}<script>window.addEventListener("load", function () { window.print(); });</script>{% endif %}
 {% endblock %}

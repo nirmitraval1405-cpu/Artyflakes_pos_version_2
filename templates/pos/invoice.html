@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if ps.i_title %}{{ ps.i_title }}{% elif store.gstin %}Tax invoice{% else %}Invoice{% endif %} {{ sale.invoice_no }}</title>
   <link href="{% static 'css/bill.css' %}" rel="stylesheet">
+  <link href="{% static 'css/direct-print.css' %}?v=1" rel="stylesheet">
   <style>
     @page { size: {% if ps.i_a5 %}A5{% else %}A4{% endif %}; margin: {% if ps.i_a5 %}8mm{% else %}12mm{% endif %}; }
     .i-sheet { width: {{ ps.i_sheet_mm }}mm; }
@@ -15,11 +16,12 @@
     {% if ps.font_css %}body.invoice { font-family: {{ ps.font_css|safe }}; }{% endif %}
   </style>
 </head>
-<body class="invoice">
+<body class="invoice" data-store-scope="{{ store.name|default:'artyflakes'|slugify }}">
 <div class="no-print">
-  <button onclick="window.print()">Print</button>
+  <button type="button" id="invoiceDirectPrintBtn">Print</button>
+  <button type="button" onclick="window.print()">Browser Print</button>
   <a href="{% url 'pos:invoice_pdf' sale.pk %}"><button type="button">Download PDF</button></a>
-  <button onclick="window.close()">Close</button>
+  <button type="button" onclick="window.close()">Close</button>
 </div>
 
 <div class="i-sheet">
@@ -116,8 +118,20 @@
   {% endwith %}
 </div>
 
+<script src="{% static 'js/qz-tray-bridge.js' %}?v=4"></script>
 <script>
 (function () {
+  var isA5 = {{ ps.i_a5|yesno:"true,false" }};
+  function doDirectPrint() {
+    if (!window.ArtyflakesPrint) { window.print(); return; }
+    window.ArtyflakesPrint.printCurrentPage(
+      "invoice",
+      { widthMm: isA5 ? 148 : 210, heightMm: isA5 ? 210 : 297, marginMm: 0, scaleContent: true, rasterize: false },
+      function () { window.print(); }
+    );
+  }
+  var btn = document.getElementById("invoiceDirectPrintBtn");
+  if (btn) btn.addEventListener("click", doDirectPrint);
   var auto = {{ autoprint|yesno:"true,false" }};
   if (!auto) return;
   window.addEventListener("load", function () { window.print(); });

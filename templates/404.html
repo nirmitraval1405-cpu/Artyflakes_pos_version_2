@@ -1,0 +1,146 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#504041">
+  <title>404 · Page not found · Artyflakes POS</title>
+  <link rel="icon" type="image/png" href="{% static 'pwa/icon-192.png' %}">
+  <style>
+    :root {
+      --bg: #FFF9F7;
+      --card: #FFFFFF;
+      --border: #EADFE0;
+      --primary: #504041;
+      --secondary: #C69C6D;
+      --muted: #8A7778;
+      --cream: #FFF0F0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: var(--bg);
+      color: var(--primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .nf-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2.25rem 1.75rem;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(80, 64, 65, 0.08);
+    }
+    .nf-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      object-fit: contain;
+      margin-bottom: 1rem;
+    }
+    .nf-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      background: var(--cream);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.75rem;
+    }
+    .nf-code {
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--secondary);
+      margin: 0 0 0.45rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    p {
+      margin: 0 0 1.4rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+    .nf-actions {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 10px;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 1.15rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      background: #fff;
+      color: var(--primary);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      background: var(--cream);
+    }
+    .nf-foot {
+      margin-top: 1.35rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="nf-card" role="main">
+    <img class="nf-icon" src="{% static 'pwa/icon-192.png' %}" alt="Artyflakes POS" onerror="this.style.display='none'">
+    <div><span class="nf-badge">Error 404</span></div>
+    <div class="nf-code">404</div>
+    <h1>Page not found</h1>
+    <p>
+      Sorry, the page you are looking for doesn't exist or has been moved.
+      Use the buttons below to return to Artyflakes POS.
+    </p>
+    <div class="nf-actions">
+      <a class="btn-primary" href="{% url 'pos:screen' %}">Go to POS</a>
+      <a class="btn-secondary" href="{% url 'dashboard:home' %}">Dashboard</a>
+      <button type="button" class="btn-secondary" onclick="if (history.length > 1) history.back(); else window.location.href='/';">Go Back</button>
+    </div>
+    <div class="nf-foot">Artyflakes POS</div>
+  </main>
+</body>
+</html>

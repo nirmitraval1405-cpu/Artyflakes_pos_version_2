@@ -10,6 +10,9 @@
   .pt-side h6:first-child{margin-top:0}
   .pt-side .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
   .pt-side label.s{font-size:12px;color:#6b7280;display:block;margin-bottom:2px}
+  .pt-range-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+  .pt-range-head label.s{margin-bottom:0}
+  .pt-range-val{font-size:11.5px;font-weight:600;color:#374151}
   .pt-preview{background:#dcdcdc;border-radius:8px;padding:16px;max-height:78vh;overflow:auto}
   #preview .pt-page{margin:0 auto 12px;box-shadow:0 1px 6px rgba(0,0,0,.3)}
   .pt-list{max-height:220px;overflow:auto;border:1px solid #e3e6ec;border-radius:6px;padding:4px;margin-top:6px}
@@ -20,6 +23,11 @@
   .pt-chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:999px;padding:2px 8px;max-width:100%}
   .pt-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}
   .pt-chip button{border:0;background:transparent;padding:0 2px;font-size:13px;line-height:1;color:#6b7280;cursor:pointer}
+  .bc-diag{font-size:11.5px;line-height:1.4;border-radius:6px;padding:7px 9px;margin-top:8px;border:1px solid #d1d5db;background:#f8fafc;color:#1f2937}
+  .bc-diag.is-ok{border-color:#a7f3d0;background:#ecfdf5;color:#065f46}
+  .bc-diag.is-warn{border-color:#fde68a;background:#fffbeb;color:#92400e}
+  .bc-diag.is-err{border-color:#fecaca;background:#fef2f2;color:#991b1b}
+  .pt-preview-note{font-size:11.5px;color:#4b5563;text-align:center;margin-bottom:10px;background:#fff;border-radius:6px;padding:5px 10px;border:1px solid #e5e7eb}
   @media(max-width:992px){.pt-wrap{grid-template-columns:1fr}}
 </style>
 {% endblock %}
@@ -31,37 +39,47 @@
 
 <div class="toolbar">
   <a class="tb" href="{% url 'inventory:product_list' %}"><i class="bi bi-arrow-left"></i><span>Back</span></a>
-  <button type="button" class="tb" id="btnPrint"><i class="bi bi-printer"></i><span>Print</span></button>
+  <button type="button" class="tb" id="btnPrint" title="Send directly to the configured label printer via Local Print Agent"><i class="bi bi-printer"></i><span>Print</span></button>
+  <button type="button" class="tb" id="btnBrowserPrint" title="Open Chrome print preview (fallback)"><i class="bi bi-window"></i><span>Browser print</span></button>
+  <a class="tb" href="{% url 'storeconfig:store' %}#printerSettingsCard" title="Configure label printer"><i class="bi bi-gear"></i><span>Printer setup</span></a>
+  <span class="dp-status-pill ms-auto" id="ptQzPill">Direct print: Ready</span>
 </div>
 
 <div class="pt-wrap">
   <aside class="pt-side">
     <h6>Layout</h6>
-    <label class="s">Paper size</label>
+    <label class="s">Paper / label preset</label>
     <select id="paper" class="form-select form-select-sm mb-2">
-      <option value="A4">A4</option><option value="A5">A5</option>
-      <option value="Letter">Letter</option><option value="Custom">Custom</option>
+      <option value="A4">A4 (210 &times; 297 mm, 3-col)</option>
+      <option value="A5">A5 (148 &times; 210 mm)</option>
+      <option value="Letter">Letter (216 &times; 279 mm)</option>
+      <option value="Label2x1">2 &times; 1 inch label (50.8 &times; 25.4 mm)</option>
+      <option value="Label2x15">2 &times; 1.5 inch label (50.8 &times; 38.1 mm)</option>
+      <option value="Label50x25">50 &times; 25 mm thermal label</option>
+      <option value="Label50x30">50 &times; 30 mm thermal label</option>
+      <option value="Label40x30">40 &times; 30 mm thermal label</option>
+      <option value="Custom">Custom</option>
     </select>
     <div class="row2">
-      <div><label class="s">Page width (mm)</label><input id="pw" type="number" class="form-control form-control-sm" value="210"></div>
-      <div><label class="s">Page height (mm)</label><input id="ph" type="number" class="form-control form-control-sm" value="297"></div>
+      <div><label class="s">Page width (mm)</label><input id="pw" type="number" step="0.1" min="10" class="form-control form-control-sm" value="210"></div>
+      <div><label class="s">Page height (mm)</label><input id="ph" type="number" step="0.1" min="10" class="form-control form-control-sm" value="297"></div>
     </div>
     <div class="form-check form-switch mb-2">
       <input class="form-check-input" type="checkbox" id="roll"><label class="form-check-label" for="roll">Roll paper (unlimited height)</label>
     </div>
     <div class="row2">
-      <div><label class="s">Top margin</label><input id="mt" type="number" class="form-control form-control-sm" value="5"></div>
-      <div><label class="s">Bottom margin</label><input id="mb" type="number" class="form-control form-control-sm" value="5"></div>
-      <div><label class="s">Left margin</label><input id="ml" type="number" class="form-control form-control-sm" value="5"></div>
-      <div><label class="s">Right margin</label><input id="mr" type="number" class="form-control form-control-sm" value="5"></div>
+      <div><label class="s">Top margin</label><input id="mt" type="number" step="0.1" min="0" class="form-control form-control-sm" value="5"></div>
+      <div><label class="s">Bottom margin</label><input id="mb" type="number" step="0.1" min="0" class="form-control form-control-sm" value="5"></div>
+      <div><label class="s">Left margin</label><input id="ml" type="number" step="0.1" min="0" class="form-control form-control-sm" value="5"></div>
+      <div><label class="s">Right margin</label><input id="mr" type="number" step="0.1" min="0" class="form-control form-control-sm" value="5"></div>
     </div>
     <div class="row2">
       <div><label class="s">Columns</label><input id="cols" type="number" min="1" max="10" class="form-control form-control-sm" value="3"></div>
       <div><label class="s" for="lw">Label width (mm, manual)</label><input id="lw" type="number" min="10" step="0.1" class="form-control form-control-sm" value="66.6"></div>
-      <div><label class="s">Label height (mm)</label><input id="lh" type="number" class="form-control form-control-sm" value="30"></div>
+      <div><label class="s">Label height (mm)</label><input id="lh" type="number" min="10" step="0.1" class="form-control form-control-sm" value="30"></div>
       <div></div>
-      <div><label class="s">Row spacing</label><input id="gy" type="number" class="form-control form-control-sm" value="0"></div>
-      <div><label class="s">Column spacing</label><input id="gx" type="number" class="form-control form-control-sm" value="0"></div>
+      <div><label class="s">Row spacing</label><input id="gy" type="number" step="0.1" min="0" class="form-control form-control-sm" value="0"></div>
+      <div><label class="s">Column spacing</label><input id="gx" type="number" step="0.1" min="0" class="form-control form-control-sm" value="0"></div>
     </div>
 
     <h6>Display</h6>
@@ -77,15 +95,77 @@
     <select id="priceField" class="form-select form-select-sm mb-2">
       <option value="price">Sale price</option><option value="mrp">MRP</option>
     </select>
+    <label class="s">Product name size</label><input id="nameSize" type="range" class="form-range" min="6" max="16" value="9">
+    <label class="s">Price size</label><input id="priceSize" type="range" class="form-range" min="8" max="28" value="14">
+    <label class="s">Logo height (mm)</label><input id="logoH" type="range" class="form-range" min="3" max="20" value="6">
+
+    <h6>Barcode configuration</h6>
     <label class="s">Barcode type</label>
     <select id="btype" class="form-select form-select-sm mb-2">
       <option value="CODE128">CODE 128</option><option value="EAN13">EAN-13</option>
       <option value="EAN8">EAN-8</option><option value="UPC">UPC-A</option><option value="CODE39">CODE 39</option>
     </select>
-    <label class="s">Product name size</label><input id="nameSize" type="range" class="form-range" min="6" max="16" value="9">
-    <label class="s">Price size</label><input id="priceSize" type="range" class="form-range" min="8" max="28" value="14">
-    <label class="s">Barcode height</label><input id="barH" type="range" class="form-range" min="15" max="80" value="40">
-    <label class="s">Logo height (mm)</label><input id="logoH" type="range" class="form-range" min="3" max="20" value="6">
+    <div class="mb-2">
+      <label class="s" for="bcWidthMm">Barcode width (mm, 0=auto)</label>
+      <input id="bcWidthMm" type="number" step="0.5" min="0" max="200" class="form-control form-control-sm" value="0">
+    </div>
+    <div class="mb-2">
+      <div class="pt-range-head">
+        <label class="s" for="bcHeightMm">Barcode height (mm)</label>
+        <span class="pt-range-val" id="bcHeightMmVal">8 mm</span>
+      </div>
+      <input id="bcHeightMm" type="range" step="0.5" min="4" max="60" class="form-range" value="8">
+    </div>
+    <div class="mb-2">
+      <div class="pt-range-head">
+        <label class="s" for="bcScale">Barcode scale (%)</label>
+        <span class="pt-range-val" id="bcScaleVal">100%</span>
+      </div>
+      <input id="bcScale" type="range" step="5" min="50" max="200" class="form-range" value="100">
+    </div>
+    <div class="mb-2">
+      <div class="pt-range-head">
+        <label class="s" for="bcFontSize">Text font size (pt)</label>
+        <span class="pt-range-val" id="bcFontSizeVal">7 pt</span>
+      </div>
+      <input id="bcFontSize" type="range" step="0.5" min="5" max="18" class="form-range" value="7">
+    </div>
+    <div class="row2">
+      <div>
+        <label class="s" for="bcQuietL">Left quiet zone (mm)</label>
+        <input id="bcQuietL" type="number" step="0.5" min="0" max="20" class="form-control form-control-sm" value="2.5">
+      </div>
+      <div>
+        <label class="s" for="bcQuietR">Right quiet zone (mm)</label>
+        <input id="bcQuietR" type="number" step="0.5" min="0" max="20" class="form-control form-control-sm" value="2.5">
+      </div>
+      <div>
+        <label class="s" for="bcDpi">Printer DPI</label>
+        <select id="bcDpi" class="form-select form-select-sm">
+          <option value="150">150 DPI</option>
+          <option value="203" selected>203 DPI (2-in thermal)</option>
+          <option value="300">300 DPI</option>
+          <option value="600">600 DPI</option>
+        </select>
+      </div>
+      <div>
+        <label class="s" for="bcDarkness">Print density (darkness)</label>
+        <select id="bcDarkness" class="form-select form-select-sm">
+          <option value="105">Light (sharper gaps)</option>
+          <option value="128" selected>Normal (recommended)</option>
+          <option value="155">Dark</option>
+          <option value="175">Extra dark</option>
+        </select>
+      </div>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="bcShowText" checked>
+        <label class="form-check-label small" for="bcShowText">Show barcode text</label>
+      </div>
+      <button type="button" class="btn btn-outline-secondary btn-sm py-0" id="bcResetBtn">Reset defaults</button>
+    </div>
+    <div class="bc-diag" id="bcDiag">Select a product to inspect exact dot-aligned barcode metrics.</div>
 
     <h6>Products</h6>
     <input id="q" type="search" class="form-control form-control-sm" placeholder="Search name, SKU or barcode" autocomplete="off">
@@ -105,7 +185,12 @@
     <div class="text-danger small mt-2" id="warn"></div>
   </aside>
 
-  <section class="pt-preview"><div id="preview"></div></section>
+  <section class="pt-preview">
+    <div class="pt-preview-note">
+      <i class="bi bi-info-circle me-1"></i>Screen preview is illustrative (96 DPI display). Physical printer calibration &amp; test scan on your actual thermal printer are recommended.
+    </div>
+    <div id="preview"></div>
+  </section>
 </div>
 
 {{ products|json_script:"productData" }}
@@ -121,52 +206,279 @@
   const $ = id => document.getElementById(id);
   const PRODUCTS = JSON.parse($('productData').textContent);
   const selected = new Set(JSON.parse($('preselect').textContent));
-  const PAPERS = { A4: [210, 297], A5: [148, 210], Letter: [216, 279] };
+  const PAPERS = {
+    A4: { pw: 210, ph: 297, cols: 3, lw: 66.6, lh: 30, m: 5, roll: false, nameSize: 9, priceSize: 14, logoH: 6, bcHeightMm: 10, bcQuietL: 3, bcQuietR: 3, bcFontSize: 8 },
+    A5: { pw: 148, ph: 210, cols: 2, lw: 69, lh: 30, m: 5, roll: false, nameSize: 9, priceSize: 14, logoH: 6, bcHeightMm: 10, bcQuietL: 3, bcQuietR: 3, bcFontSize: 8 },
+    Letter: { pw: 216, ph: 279, cols: 3, lw: 68, lh: 30, m: 5, roll: false, nameSize: 9, priceSize: 14, logoH: 6, bcHeightMm: 10, bcQuietL: 3, bcQuietR: 3, bcFontSize: 8 },
+    Label2x1: { pw: 50.8, ph: 25.4, cols: 1, lw: 50.8, lh: 25.4, m: 0, roll: false, nameSize: 7, priceSize: 10, logoH: 4, bcHeightMm: 8, bcQuietL: 2.5, bcQuietR: 2.5, bcFontSize: 7 },
+    Label2x15: { pw: 50.8, ph: 38.1, cols: 1, lw: 50.8, lh: 38.1, m: 0, roll: false, nameSize: 8, priceSize: 12, logoH: 5, bcHeightMm: 11, bcQuietL: 2.5, bcQuietR: 2.5, bcFontSize: 7.5 },
+    Label50x25: { pw: 50, ph: 25, cols: 1, lw: 50, lh: 25, m: 0, roll: false, nameSize: 7, priceSize: 10, logoH: 4, bcHeightMm: 8, bcQuietL: 2.5, bcQuietR: 2.5, bcFontSize: 7 },
+    Label50x30: { pw: 50, ph: 30, cols: 1, lw: 50, lh: 30, m: 0, roll: false, nameSize: 7.5, priceSize: 11, logoH: 4.5, bcHeightMm: 9.5, bcQuietL: 2.5, bcQuietR: 2.5, bcFontSize: 7 },
+    Label40x30: { pw: 40, ph: 30, cols: 1, lw: 40, lh: 30, m: 0, roll: false, nameSize: 7, priceSize: 10, logoH: 4, bcHeightMm: 8.5, bcQuietL: 2, bcQuietR: 2, bcFontSize: 6.5 },
+  };
+  let lastPageSize = { pw: 210, ph: 297 };
+  let lastBarcodeErrors = [];
+  const MM_TO_PX = 96 / 25.4;
+  const PT_TO_PX = 96 / 72;
+  const TAG_PAD_X_MM = 1.0;
   const INPUTS = ['paper','pw','ph','roll','mt','mb','ml','mr','cols','lw','lh','gx','gy',
-    'sName','sPrice','sCode','sBarcode','sBorder','sLogo','priceField','btype','nameSize','priceSize','barH','logoH','copies'];
-  const num = id => parseFloat($(id).value) || 0;
-  const on = id => $(id).checked;
+    'sName','sPrice','sCode','sBarcode','sBorder','sLogo','priceField','btype','nameSize','priceSize','logoH','copies',
+    'bcWidthMm','bcHeightMm','bcScale','bcQuietL','bcQuietR','bcDpi','bcDarkness','bcShowText','bcFontSize'];
+  const num = id => {
+    const el = $(id);
+    return el ? (parseFloat(el.value) || 0) : 0;
+  };
+  const on = id => Boolean($(id) && $(id).checked);
 
-  // The same CSS is used in the preview and in the print window
+  function activeScopeKey() {
+    const storeScope = (document.body.dataset.storeScope || 'artyflakes').replace(/[^a-z0-9_-]+/gi, '_').toLowerCase();
+    const printer = (window.ArtyflakesPrint && window.ArtyflakesPrint.getPrefs('label').printer) || 'default';
+    const printerScope = printer.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase().slice(0, 40);
+    return 'artyflakes_pt_cfg_v3::' + window.location.origin + '::' + storeScope + '::' + printerScope;
+  }
+
+  // The same CSS is used in the preview and in the print payload
   const TAG_CSS =
     '*{box-sizing:border-box}' +
     '.pt-page{position:relative;background:#fff;overflow:hidden;break-after:page}' +
     '.pt-page:last-child{break-after:auto}' +
     '.tag{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;' +
-    'padding:1mm 2mm;overflow:hidden;font-family:Arial,sans-serif;color:#000;line-height:1.2}' +
+    'padding:0.6mm ' + TAG_PAD_X_MM + 'mm;overflow:hidden;font-family:Arial,sans-serif;color:#000;line-height:1.12;background:#fff}' +
     '.tag.bordered{outline:.2mm dashed #555;outline-offset:-.2mm}' +
-    '.tag svg{max-width:100%;height:auto}' +
-    '.tag .nm{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
-    '.tag .cd{font-size:7pt;color:#333}' +
-    '.tag .pr{font-weight:700}' +
+    '.tag .bc-wrap{display:flex;align-items:center;justify-content:center;background:#fff;max-width:none;overflow:visible}' +
+    '.tag .bc-wrap svg{display:block;shape-rendering:crispEdges;max-width:none !important;flex:0 0 auto}' +
+    '.tag .nm{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}' +
+    '.tag .cd{font-size:6.5pt;color:#000}' +
+    '.tag .pr{font-weight:700;color:#000}' +
     '.tag img.lg{max-width:100%;object-fit:contain;display:block}' +
-    '.tag .bad{font-size:7pt;color:#b00020}';
+    '.tag .bad{font-size:6.5pt;color:#b00020;font-weight:600}';
   const st = document.createElement('style'); st.textContent = TAG_CSS; document.head.appendChild(st);
   let pageCss = '';
   const LOGO = $('logoData').dataset.src;
 
   function save() {
     try {
-      const o = { v: 2 };
-      INPUTS.forEach(i => { const e = $(i); o[i] = e.type === 'checkbox' ? e.checked : e.value; });
+      const o = { v: 3 };
+      INPUTS.forEach(i => { const e = $(i); if (e) o[i] = e.type === 'checkbox' ? e.checked : e.value; });
+      localStorage.setItem(activeScopeKey(), JSON.stringify(o));
+      // Keep legacy key mirrored for backward compatibility
       localStorage.setItem('ptSettings', JSON.stringify(o));
     } catch (e) {}
   }
   function load() {
     try {
-      const o = JSON.parse(localStorage.getItem('ptSettings') || '{}');
+      const scoped = localStorage.getItem(activeScopeKey());
+      const raw = scoped || localStorage.getItem('ptSettings') || '{}';
+      const o = JSON.parse(raw);
       INPUTS.forEach(i => {
         if (i in o) {
-          if (i === 'btype' && o.v !== 2) return; // default legacy settings to CODE128
+          if (i === 'btype' && (!o.v || o.v < 2)) return;
           const e = $(i);
-          if (e.type === 'checkbox') e.checked = o[i];
+          if (!e) return;
+          if (e.type === 'checkbox') e.checked = Boolean(o[i]);
           else e.value = o[i];
         }
       });
+      // Sync default DPI from printer profile on first load when not explicitly saved in v3
+      if ((!o.v || o.v < 3) && window.ArtyflakesPrint) {
+        const lp = window.ArtyflakesPrint.getPrefs('label');
+        if (lp.density && $('bcDpi')) $('bcDpi').value = String(lp.density);
+        if (lp.darkness && $('bcDarkness')) $('bcDarkness').value = String(lp.darkness);
+      }
     } catch (e) {}
   }
 
-  function tag(p) {
+  function barcodeSettings() {
+    const dpi = [150, 203, 300, 600].includes(Math.round(num('bcDpi'))) ? Math.round(num('bcDpi')) : 203;
+    const darkness = Math.max(60, Math.min(220, Math.round(num('bcDarkness')) || 128));
+    const requestedWidthMm = Math.max(0, Math.min(200, num('bcWidthMm')));
+    const heightMm = Math.max(4, Math.min(60, num('bcHeightMm') || 8));
+    const scalePct = Math.max(50, Math.min(200, num('bcScale') || 100));
+    const quietLeftMm = Math.max(0, Math.min(20, num('bcQuietL')));
+    const quietRightMm = Math.max(0, Math.min(20, num('bcQuietR')));
+    const fontSizePt = Math.max(5, Math.min(18, num('bcFontSize') || 7));
+    const showText = on('bcShowText');
+    const format = $('btype').value || 'CODE128';
+    return { dpi, darkness, requestedWidthMm, heightMm, scalePct, quietLeftMm, quietRightMm, fontSizePt, showText, format };
+  }
+
+  function measureModuleCount(value, format) {
+    // Render once at width=1, margin=0 to obtain the exact encoder module count (bars + spaces).
+    const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    JsBarcode(probe, value, {
+      format,
+      width: 1,
+      height: 10,
+      margin: 0,
+      displayValue: false,
+    });
+    const w = parseFloat(probe.getAttribute('width')) || 0;
+    if (!w || w <= 0) throw new Error('Could not measure barcode module count.');
+    return Math.round(w);
+  }
+
+  /**
+   * Compute an exact integer printer-dot aligned Code 128 / 1D barcode layout.
+   * Formula: dotsPerModule = floor(rawModuleWidthMm * dpi / 25.4)
+   * Never stretches or compresses bars horizontally!
+   */
+  function buildDotAlignedBarcode(value, labelWidthMm) {
+    const cfg = barcodeSettings();
+    const dotMm = 25.4 / cfg.dpi;
+    const availWidthMm = Math.max(1, labelWidthMm - 2 * TAG_PAD_X_MM);
+    const maxBarsMm = availWidthMm - cfg.quietLeftMm - cfg.quietRightMm;
+
+    if (maxBarsMm <= 0) {
+      return {
+        ok: false,
+        error: 'Quiet zones (' + (cfg.quietLeftMm + cfg.quietRightMm).toFixed(1) + ' mm) leave no space inside label width (' + availWidthMm.toFixed(1) + ' mm).',
+        cfg,
+      };
+    }
+
+    let modules;
+    try {
+      modules = measureModuleCount(value, cfg.format);
+    } catch (err) {
+      return { ok: false, error: value + ' is not valid for ' + cfg.format, cfg };
+    }
+
+    const baseTargetMm = cfg.requestedWidthMm > 0 ? cfg.requestedWidthMm : maxBarsMm;
+    const scaledTargetMm = baseTargetMm * (cfg.scalePct / 100);
+    const rawModuleMm = scaledTargetMm / modules;
+    const exactDotsFloat = (rawModuleMm * cfg.dpi) / 25.4;
+    const dotsPerModule = Math.floor(exactDotsFloat);
+
+    if (dotsPerModule < 1) {
+      const minWidthMm = modules * dotMm;
+      return {
+        ok: false,
+        error: 'Barcode "' + value + '" needs at least ' + minWidthMm.toFixed(1) + ' mm at ' + cfg.dpi + ' DPI (1 dot/module). Bars would merge below 1 dot!',
+        cfg,
+        modules,
+        dotsPerModule: 0,
+      };
+    }
+
+    const moduleMm = dotsPerModule * dotMm;
+    const actualBarsMm = modules * moduleMm;
+    const totalUsedMm = actualBarsMm + cfg.quietLeftMm + cfg.quietRightMm;
+    const recQuietMm = 10 * moduleMm;
+
+    if (totalUsedMm > availWidthMm + 0.05) {
+      return {
+        ok: false,
+        error: 'Dot-aligned width (' + totalUsedMm.toFixed(1) + ' mm incl. quiet zones) exceeds usable label width (' + availWidthMm.toFixed(1) + ' mm). Reduce barcode width/scale or quiet zones.',
+        cfg,
+        modules,
+        dotsPerModule,
+        moduleMm,
+        actualBarsMm,
+        totalUsedMm,
+        availWidthMm,
+      };
+    }
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    const modulePx = moduleMm * MM_TO_PX;
+    const heightPx = cfg.heightMm * MM_TO_PX;
+    const fontPx = cfg.fontSizePt * PT_TO_PX;
+
+    JsBarcode(svg, value, {
+      format: cfg.format,
+      width: modulePx,
+      height: heightPx,
+      margin: 0,
+      marginLeft: 0,
+      marginRight: 0,
+      marginTop: 0,
+      marginBottom: 0,
+      displayValue: cfg.showText,
+      fontSize: fontPx,
+      font: 'Arial',
+      fontOptions: 'bold',
+      textMargin: 1.5,
+      lineColor: '#000000',
+      background: '#ffffff',
+    });
+
+    // Guarantee viewBox exists before removing width/height attributes so Chrome/PDF
+    // always scales the SVG cleanly with zero distortion or collapse.
+    const rawW = parseFloat(svg.getAttribute('width')) || (modules * modulePx);
+    const rawH = parseFloat(svg.getAttribute('height')) || heightPx;
+    if (!svg.getAttribute('viewBox') && rawW > 0 && rawH > 0) {
+      svg.setAttribute('viewBox', '0 0 ' + rawW + ' ' + rawH);
+    }
+    const barCorePx = modules * modulePx;
+    const widthScaleRatio = (barCorePx > 0 && rawW > barCorePx + 0.5) ? (rawW / barCorePx) : 1;
+    const finalSvgWidthMm = actualBarsMm * widthScaleRatio;
+    const finalSvgHeightMm = rawW > 0 ? (finalSvgWidthMm * rawH / rawW) : cfg.heightMm;
+
+    // Lock exact physical SVG size — NEVER let CSS squash bar widths!
+    svg.style.width = finalSvgWidthMm.toFixed(3) + 'mm';
+    svg.style.height = finalSvgHeightMm.toFixed(3) + 'mm';
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bc-wrap';
+    wrap.style.paddingLeft = cfg.quietLeftMm.toFixed(2) + 'mm';
+    wrap.style.paddingRight = cfg.quietRightMm.toFixed(2) + 'mm';
+    wrap.appendChild(svg);
+
+    const warnings = [];
+    if (dotsPerModule === 1) {
+      warnings.push('1 dot/module (' + moduleMm.toFixed(3) + ' mm) is tight on thermal printers; 2+ dots recommended if space allows.');
+    }
+    if (cfg.quietLeftMm < recQuietMm - 0.1 || cfg.quietRightMm < recQuietMm - 0.1) {
+      warnings.push('Quiet zone below ISO 10x module recommendation (' + recQuietMm.toFixed(1) + ' mm each side).');
+    }
+
+    return {
+      ok: true,
+      element: wrap,
+      cfg,
+      modules,
+      dotsPerModule,
+      moduleMm,
+      actualBarsMm,
+      totalUsedMm,
+      availWidthMm,
+      recQuietMm,
+      warnings,
+      value,
+    };
+  }
+
+  function updateBarcodeDiag(metricsList, errors) {
+    const diag = $('bcDiag');
+    if (!diag) return;
+    const cfg = barcodeSettings();
+    const dotMm = (25.4 / cfg.dpi).toFixed(3);
+    if (errors.length) {
+      diag.className = 'bc-diag is-err';
+      diag.textContent = 'Validation error: ' + errors[0];
+      return;
+    }
+    if (!metricsList.length) {
+      diag.className = 'bc-diag';
+      diag.textContent = 'DPI: ' + cfg.dpi + ' (1 dot = ' + dotMm + ' mm) · Darkness: ' + cfg.darkness + '. Select a product to inspect dot-aligned width.';
+      return;
+    }
+    const sample = metricsList[0];
+    const hasWarn = sample.warnings && sample.warnings.length > 0;
+    diag.className = 'bc-diag ' + (hasWarn ? 'is-warn' : 'is-ok');
+    diag.textContent =
+      cfg.dpi + ' DPI (1 dot = ' + dotMm + ' mm) · ' +
+      sample.dotsPerModule + ' dot(s)/module (' + sample.moduleMm.toFixed(3) + ' mm) · ' +
+      sample.modules + ' modules · ' +
+      'Bars ' + sample.actualBarsMm.toFixed(1) + ' + QZ ' + cfg.quietLeftMm.toFixed(1) + '/' + cfg.quietRightMm.toFixed(1) +
+      ' = ' + sample.totalUsedMm.toFixed(1) + ' / ' + sample.availWidthMm.toFixed(1) + ' mm' +
+      (hasWarn ? ' · ⚠ ' + sample.warnings.join(' ') : ' · Crisp integer dot alignment OK');
+  }
+
+  function tag(p, labelWidthMm, bcMetricsOut, bcErrorsOut) {
     const d = document.createElement('div');
     d.className = 'tag' + (on('sBorder') ? ' bordered' : '');
     if (on('sLogo') && LOGO) {
@@ -185,14 +497,15 @@
     if (on('sBarcode')) {
       const v = p.barcode || p.code;
       if (v) {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        try {
-          JsBarcode(svg, v, { format: $('btype').value || 'CODE128', height: num('barH'), width: 1.8,
-                              fontSize: 11, margin: 6, displayValue: true });
-          d.appendChild(svg);
-        } catch (err) {
+        const res = buildDotAlignedBarcode(v, labelWidthMm);
+        if (res.ok) {
+          d.appendChild(res.element);
+          if (bcMetricsOut) bcMetricsOut.push(res);
+        } else {
           const e = document.createElement('div'); e.className = 'bad';
-          e.textContent = v + ' is not valid for ' + $('btype').value; d.appendChild(e);
+          e.textContent = res.error;
+          d.appendChild(e);
+          if (bcErrorsOut) bcErrorsOut.push(res.error);
         }
       }
     }
@@ -224,7 +537,17 @@
     });
   }
 
+  function updateBarcodeRangeLabels() {
+    const hVal = $('bcHeightMmVal');
+    if (hVal) hVal.textContent = (parseFloat($('bcHeightMm').value) || 0) + ' mm';
+    const sVal = $('bcScaleVal');
+    if (sVal) sVal.textContent = (parseFloat($('bcScale').value) || 0) + '%';
+    const fVal = $('bcFontSizeVal');
+    if (fVal) fVal.textContent = (parseFloat($('bcFontSize').value) || 0) + ' pt';
+  }
+
   function render() {
+    updateBarcodeRangeLabels();
     const roll = on('roll');
     const cols = Math.max(1, Math.round(num('cols')));
     const pw = num('pw'), ph0 = num('ph');
@@ -265,17 +588,21 @@
     let ph = ph0;
     if (roll) { rowsPer = rowsAll; ph = mt + mb + rowsAll * lh + (rowsAll - 1) * gy; }
     const perPage = rowsPer * cols;
+    lastPageSize = { pw, ph };
+    lastBarcodeErrors = [];
+    const bcMetrics = [];
     pageCss = '@page{size:' + pw + 'mm ' + ph + 'mm;margin:0}';
 
     for (let i = 0; i < list.length; i += perPage) {
       const pg = document.createElement('div'); pg.className = 'pt-page';
-      pg.style.cssText = 'width:' + pw + 'mm;height:' + (ph - 0.3) + 'mm;' +
+      pg.style.cssText = 'width:' + pw + 'mm;height:' + ph + 'mm;' +
         'padding:' + mt + 'mm ' + mr + 'mm ' + mb + 'mm ' + ml + 'mm;display:grid;' +
         'grid-template-columns:repeat(' + cols + ',' + lw + 'mm);grid-auto-rows:' + lh + 'mm;' +
         'column-gap:' + gx + 'mm;row-gap:' + gy + 'mm;align-content:start';
-      list.slice(i, i + perPage).forEach(p => pg.appendChild(tag(p)));
+      list.slice(i, i + perPage).forEach(p => pg.appendChild(tag(p, lw, bcMetrics, lastBarcodeErrors)));
       prev.appendChild(pg);
     }
+    updateBarcodeDiag(bcMetrics, lastBarcodeErrors);
     save();
   }
 
@@ -330,10 +657,48 @@
   }
 
   $('paper').onchange = () => {
-    const v = PAPERS[$('paper').value];
-    if (v) { $('pw').value = v[0]; $('ph').value = v[1]; }
+    const preset = PAPERS[$('paper').value];
+    if (preset) {
+      $('pw').value = preset.pw;
+      $('ph').value = preset.ph;
+      $('cols').value = preset.cols;
+      $('lw').value = preset.lw;
+      $('lh').value = preset.lh;
+      $('mt').value = preset.m;
+      $('mb').value = preset.m;
+      $('ml').value = preset.m;
+      $('mr').value = preset.m;
+      $('gx').value = 0;
+      $('gy').value = 0;
+      $('roll').checked = preset.roll;
+      $('nameSize').value = preset.nameSize;
+      $('priceSize').value = preset.priceSize;
+      $('logoH').value = preset.logoH;
+      if (preset.bcHeightMm != null) $('bcHeightMm').value = preset.bcHeightMm;
+      if (preset.bcQuietL != null) $('bcQuietL').value = preset.bcQuietL;
+      if (preset.bcQuietR != null) $('bcQuietR').value = preset.bcQuietR;
+      if (preset.bcFontSize != null) $('bcFontSize').value = preset.bcFontSize;
+      $('bcWidthMm').value = 0;
+      $('bcScale').value = 100;
+    }
     render();
   };
+  if ($('bcResetBtn')) {
+    $('bcResetBtn').onclick = () => {
+      const preset = PAPERS[$('paper').value] || PAPERS.Label2x1;
+      $('btype').value = 'CODE128';
+      $('bcWidthMm').value = 0;
+      $('bcHeightMm').value = preset.bcHeightMm || 8;
+      $('bcScale').value = 100;
+      $('bcQuietL').value = preset.bcQuietL != null ? preset.bcQuietL : 2.5;
+      $('bcQuietR').value = preset.bcQuietR != null ? preset.bcQuietR : 2.5;
+      $('bcDpi').value = '203';
+      $('bcDarkness').value = '128';
+      $('bcShowText').checked = true;
+      $('bcFontSize').value = preset.bcFontSize || 7;
+      render();
+    };
+  }
   ['pw', 'ph'].forEach(i => $(i).addEventListener('input', () => { $('paper').value = 'Custom'; }));
   INPUTS.forEach(i => $(i).addEventListener('input', render));
   INPUTS.forEach(i => $(i).addEventListener('change', render));
@@ -359,19 +724,106 @@
   };
   $('selNone').onclick = () => { selected.clear(); drawList(); render(); };
 
-  $('btnPrint').onclick = () => {
+  function openBrowserPrintFallback() {
     if (!selected.size) { alert('Select at least one product to print price tags.'); return; }
     const w = window.open('', '_blank');
     if (!w) { alert('Please allow pop-ups to print.'); return; }
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Price tags</title><style>' +
-      TAG_CSS + pageCss + 'body{margin:0}</style></head><body>' + $('preview').innerHTML + '</body></html>');
-    w.document.close(); w.focus();
+    w.document.open();
+    w.document.write(
+      '<!doctype html><' + 'html><' + 'head><meta charset="utf-8"><title>Price tags<' + '/title>' +
+      '<' + '/head><' + 'body><' + '/body><' + '/html>'
+    );
+    w.document.close();
+    const printStyle = w.document.createElement('style');
+    printStyle.textContent = TAG_CSS + pageCss + 'html,body{margin:0;padding:0;background:#fff}';
+    w.document.head.appendChild(printStyle);
+    w.document.body.innerHTML = $('preview').innerHTML;
+    w.focus();
     const ready = Array.from(w.document.images).map(i =>
       i.complete ? Promise.resolve() : new Promise(r => { i.onload = i.onerror = r; }));
     Promise.all(ready).then(() => setTimeout(() => w.print(), 300));
+  }
+
+  function updateQzPill(state, text) {
+    const pill = $('ptQzPill');
+    if (!pill) return;
+    pill.className = 'dp-status-pill ms-auto' + (state ? ' is-' + state : '');
+    pill.textContent = text;
+  }
+
+  function buildDirectPrintPages() {
+    const previewPages = Array.from(document.querySelectorAll('#preview .pt-page'));
+    const pw = lastPageSize.pw;
+    const ph = lastPageSize.ph;
+    const origin = window.location.origin;
+    return previewPages.map((pg) => {
+      const clone = pg.cloneNode(true);
+      clone.querySelectorAll('img[src]').forEach((im) => {
+        const src = im.getAttribute('src');
+        if (src && src.startsWith('/')) im.setAttribute('src', origin + src);
+      });
+      return window.ArtyflakesPrint.buildHtmlDocument(clone.outerHTML, TAG_CSS, pw, ph);
+    });
+  }
+
+  $('btnBrowserPrint').onclick = openBrowserPrintFallback;
+
+  $('btnPrint').onclick = async () => {
+    if (!selected.size) { alert('Select at least one product to print price tags.'); return; }
+    if (lastBarcodeErrors.length) {
+      alert('Cannot print yet:\n\n' + lastBarcodeErrors[0] + '\n\nAdjust barcode width, scale, quiet zones, or DPI.');
+      return;
+    }
+    if ($('warn').textContent && !confirm($('warn').textContent + ' Continue printing anyway?')) return;
+    if (!window.ArtyflakesPrint) {
+      openBrowserPrintFallback();
+      return;
+    }
+    const prefs = window.ArtyflakesPrint.getPrefs('label');
+    if (!prefs.autoDirect) {
+      openBrowserPrintFallback();
+      return;
+    }
+    const pages = buildDirectPrintPages();
+    if (!pages.length) {
+      alert('No printable labels generated. Check your label dimensions.');
+      return;
+    }
+    const bcCfg = barcodeSettings();
+    updateQzPill('checking', 'Sending to printer...');
+    const res = await window.ArtyflakesPrint.printPixelHtml(
+      'label',
+      pages,
+      {
+        widthMm: lastPageSize.pw,
+        heightMm: lastPageSize.ph,
+        marginMm: 0,
+        copies: 1, // Copies are already rendered into the pages grid (prevents double-copies!)
+        density: bcCfg.dpi,
+        darkness: bcCfg.darkness,
+        scaleContent: false,
+        rasterize: true,
+        orientation: lastPageSize.pw > lastPageSize.ph ? 'landscape' : 'portrait',
+      },
+      openBrowserPrintFallback
+    );
+    if (res && res.ok) {
+      updateQzPill('connected', 'Direct: ' + res.printer);
+    } else if (res && !res.skipped) {
+      updateQzPill('offline', 'Agent offline — fallback ready');
+    }
   };
 
   load(); drawList(); render();
+  if (window.ArtyflakesPrint) {
+    const savedLabelPrefs = window.ArtyflakesPrint.getPrefs('label');
+    window.ArtyflakesPrint.checkHealth().then((info) => {
+      const autoLabel = (info.recommended && info.recommended.label) || info.default_printer || 'Ready';
+      updateQzPill('connected', savedLabelPrefs.printer ? 'Direct: ' + savedLabelPrefs.printer : 'Auto: ' + autoLabel);
+    }).catch(() => {
+      updateQzPill('offline', savedLabelPrefs.printer ? 'Agent offline (' + savedLabelPrefs.printer + ')' : 'Agent offline');
+    });
+  }
 })();
 </script>
 {% endblock %}

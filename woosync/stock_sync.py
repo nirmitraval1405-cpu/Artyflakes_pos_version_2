@@ -20,6 +20,7 @@ _worker_state_lock = threading.Lock()
 _worker_running = False
 _worker_requested = False
 _worker_directions = set()
+_worker_event_types = set()
 
 
 def _woo_cfg(key, default):
@@ -42,7 +43,7 @@ def enable_mapped_stock_sync(product_id):
 
 def _enqueue_stock_after_commit(product_ids):
     try:
-        enqueue_stock_sync_for_products(product_ids, dispatch=False)
+        enqueue_stock_sync_for_products(product_ids, dispatch=True)
     except Exception:
         log.exception("Failed to enqueue WooCommerce stock sync for products %s", sorted(product_ids))
 
@@ -62,7 +63,7 @@ def dispatch_stock_sync_for_products(product_ids):
     product_ids = {int(product_id) for product_id in product_ids if product_id}
     if not product_ids:
         return 0
-    return enqueue_stock_sync_for_products(product_ids, dispatch=False)
+    return enqueue_stock_sync_for_products(product_ids, dispatch=True)
 
 
 def enqueue_stock_sync_for_products(product_ids, dispatch=True):
@@ -141,10 +142,10 @@ def enqueue_stock_sync_for_products(product_ids, dispatch=True):
 
 
 def dispatch_stock_sync():
-    dispatch_product_sync()
+    return dispatch_product_sync(direction="pos", event_types={"stock"})
 
 
-def dispatch_product_sync(direction="pos"):
+def dispatch_product_sync(direction="pos", event_types=None):
     """Opt-in inline worker only when WOOSYNC['INLINE_WORKER'] is True. Never blocks web requests otherwise."""
     if not _woo_cfg("INLINE_WORKER", False):
         return False
@@ -152,11 +153,13 @@ def dispatch_product_sync(direction="pos"):
         return False
 
     global _worker_running, _worker_requested
+    requested_events = {"stock", "product"} if event_types is None else set(event_types)
     with _worker_state_lock:
         if direction is None:
             _worker_directions.update(("pos", "woocommerce"))
         else:
             _worker_directions.add(direction)
+        _worker_event_types.update(requested_events)
         _worker_requested = True
         if _worker_running:
             return True
@@ -185,6 +188,8 @@ def _run_product_sync_worker():
             with _worker_state_lock:
                 directions = set(_worker_directions)
                 _worker_directions.clear()
+                event_types = set(_worker_event_types)
+                _worker_event_types.clear()
                 _worker_requested = False
 
             close_old_connections()
@@ -197,6 +202,7 @@ def _run_product_sync_worker():
                     directions or {"pos"},
                     max_jobs=_woo_cfg("WORKER_MAX_JOBS", 25),
                     max_seconds=_woo_cfg("WORKER_MAX_SECONDS", 45.0),
+                    event_types=event_types or {"stock"},
                     poll_orders=False,
                 )
             except Exception:
@@ -219,7 +225,7 @@ def _acquire_worker_lease(lease_seconds=None):
     lease_seconds = lease_seconds or _woo_cfg("JOB_LEASE_SECONDS", 120)
     state, _ = SyncState.objects.get_or_create(pk=1)
     now = timezone.now()
-    token = uuid.uuid4()
+    token = uuid.uuid4().hex
     acquired = SyncState.objects.filter(
         pk=state.pk,
         is_enabled=True,

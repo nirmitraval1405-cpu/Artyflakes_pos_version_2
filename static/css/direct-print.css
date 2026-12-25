@@ -1,0 +1,100 @@
+/* Artyflakes POS — Direct Printing (QZ Tray) lightweight UI styles */
+.dp-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1090;
+  width: min(400px, calc(100vw - 32px));
+  background: #ffffff;
+  border: 1px solid #d7cfd0;
+  border-left: 4px solid #504041;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  padding: 12px 14px;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 13px;
+  color: #1f2937;
+}
+.dp-toast--success { border-left-color: #198754; }
+.dp-toast--warning { border-left-color: #d97706; }
+.dp-toast--error { border-left-color: #dc3545; }
+.dp-toast-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.dp-toast-close {
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.dp-toast-body {
+  font-size: 12.5px;
+  color: #374151;
+  line-height: 1.4;
+}
+.dp-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.dp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+.dp-btn-primary {
+  background: #504041;
+  color: #fff;
+}
+.dp-btn-primary:hover { background: #3d3031; color: #fff; }
+.dp-btn-secondary {
+  background: #fff;
+  border-color: #d1d5db;
+  color: #374151;
+}
+.dp-btn-secondary:hover { background: #f3f4f6; color: #111827; }
+
+.dp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #4b5563;
+  border: 1px solid #e5e7eb;
+}
+.dp-status-pill::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+.dp-status-pill.is-connected { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+.dp-status-pill.is-connected::before { background: #10b981; }
+.dp-status-pill.is-offline { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+.dp-status-pill.is-offline::before { background: #ef4444; }
+.dp-status-pill.is-checking { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.dp-status-pill.is-checking::before { background: #f59e0b; }
+
+@media print {
+  .dp-toast, .dp-status-pill { display: none !important; }
+}

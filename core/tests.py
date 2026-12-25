@@ -368,3 +368,18 @@ class PwaTests(TestCase):
         self.assertEqual(cfg_resp.status_code, 200)
         self.assertContains(cfg_resp, 'id="pwaSettingsCard"')
         self.assertContains(cfg_resp, 'id="pwaInstructions"')
+
+    def test_custom_404_page_rendered_when_debug_false(self):
+        with override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver", "localhost"]):
+            resp = self.client.get("/fjof-does-not-exist/")
+        self.assertEqual(resp.status_code, 404)
+        self.assertContains(resp, "Page not found", status_code=404)
+        self.assertContains(resp, "Go to POS", status_code=404)
+        self.assertNotContains(resp, "Using the URLconf defined in", status_code=404)
+
+    def test_custom_403_page_rendered_on_permission_denied(self):
+        self.client.force_login(self.cashier)
+        resp = self.client.get(reverse("storeconfig:store"))
+        self.assertEqual(resp.status_code, 403)
+        self.assertContains(resp, "Access denied", status_code=403)
+        self.assertContains(resp, "Go to POS", status_code=403)

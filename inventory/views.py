@@ -136,7 +136,7 @@ def product_list(request):
     if per_page not in (25, 50, 100):
         per_page = 50
 
-    products = with_stock(Product.objects.select_related("category", "brand"))
+    products = with_stock(Product.objects.select_related("category", "category__parent", "brand"))
     selected_category = None
 
     if group.isdigit():
@@ -200,7 +200,7 @@ def product_list(request):
     category_params.pop("group", None)
     sort_params = params.copy()
     sort_params.pop("sort", None)
-    categories = list(Category.objects.annotate(n=Count("products")))
+    categories = list(Category.objects.select_related("parent").annotate(n=Count("products")))
 
     context = {
         "page": page,
@@ -590,7 +590,7 @@ class CatalogList(AdminRequiredMixin, ListView):
         q = (self.request.GET.get("q") or "").strip()
 
         if self.kind == "category":
-            qs = Category.objects.annotate(product_count=Count("products"))
+            qs = Category.objects.select_related("parent").annotate(product_count=Count("products"))
             if q:
                 qs = qs.filter(name__icontains=q)
             return qs
@@ -834,7 +834,7 @@ def stock_list(request):
     sort = request.GET.get("sort", "name")
     can_edit = request.user.is_admin_role
 
-    qs = with_stock(Product.objects.select_related("category", "brand").filter(is_active=True))
+    qs = with_stock(Product.objects.select_related("category", "category__parent", "brand").filter(is_active=True))
     if flt != "low":
         flt = ""
     if flt == "low" or stock_filter == "low":
@@ -921,7 +921,7 @@ def stock_list(request):
             "low_stock": stock_metrics["low_stock"],
             "out_of_stock": stock_metrics["out_of_stock"],
         },
-        "categories": _ordered_category_tree(Category.objects.all()),
+        "categories": _ordered_category_tree(Category.objects.select_related("parent").all()),
         "querystring": params.urlencode(),
         "can_edit": can_edit,
     })

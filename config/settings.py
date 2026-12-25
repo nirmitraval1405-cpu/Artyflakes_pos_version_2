@@ -257,3 +257,16 @@ WOOSYNC = {
     "QUERY_AUTH": os.getenv("WOO_QUERY_AUTH", "") == "1",   # only if the host strips the login header
     "WEBHOOK_SECRET": os.getenv("WOO_WEBHOOK_SECRET", ""),
 }
+
+# QZ Tray direct local printing (optional certificate signing for silent trusted printing).
+# Private keys must live ONLY in server .env or outside static/media roots — never in JS.
+_qz_origins = [o.strip() for o in os.getenv("QZ_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+QZ_TRAY = {
+    "ENABLED": os.getenv("QZ_TRAY_ENABLED", "1").strip().lower() in ("1", "true", "yes"),
+    "CERT_PATH": os.getenv("QZ_CERT_PATH", "").strip(),
+    "CERT_PEM": os.getenv("QZ_CERT_PEM", "").strip(),
+    "KEY_PATH": os.getenv("QZ_PRIVATE_KEY_PATH", "").strip(),
+    "KEY_PEM": os.getenv("QZ_PRIVATE_KEY_PEM", "").strip(),
+    "KEY_PASSPHRASE": os.getenv("QZ_PRIVATE_KEY_PASSPHRASE", ""),
+    "ALLOWED_ORIGINS": _qz_origins or CSRF_TRUSTED_ORIGINS,
+}
