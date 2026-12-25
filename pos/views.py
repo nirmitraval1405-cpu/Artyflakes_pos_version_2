@@ -249,7 +249,7 @@ def _bill_context(request, sale):
         "sale": sale,
         "items": items,
         "pay_lines": pay_lines,
-        "receipt_subtotal": sale.total + sale.bill_discount,
+        "receipt_subtotal": max(sale.total - sale.tax_total, Decimal("0")),
         "cart_discount_label": cart_discount_label(sale),
         "tax_label": tax_label(sale.items.all()),
         "paid_total": paid_total,

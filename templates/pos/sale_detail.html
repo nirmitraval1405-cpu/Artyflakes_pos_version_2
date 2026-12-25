@@ -226,7 +226,7 @@
       out.push("Cart discount (" + bill.cart_discount_label + "): -₹" + bill.cart_discount_amount);
     }
     out.push("Subtotal: ₹" + bill.receipt_subtotal);
-    if (bill.tax !== "0.00") out.push((bill.tax_label || "Tax (GST included)") + ": ₹" + bill.tax);
+    if (bill.tax !== "0.00") out.push((bill.tax_label || "Tax") + ": ₹" + bill.tax);
     out.push("*TOTAL: ₹" + bill.total + "*");
     (bill.payment_lines || []).forEach((p) => out.push(p.label + ": ₹" + p.amount));
     out.push("Paid amount: ₹" + bill.paid_amount, "Change: ₹" + bill.change);

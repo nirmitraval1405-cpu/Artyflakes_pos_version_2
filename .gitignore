@@ -7,6 +7,7 @@ __pycache__/
 *.py[cod]
 *.sqlite3
 media/
+private_downloads/
 staticfiles/
 docs/pdf/
 *.log

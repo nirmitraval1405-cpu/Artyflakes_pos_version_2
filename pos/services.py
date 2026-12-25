@@ -156,8 +156,8 @@ def cart_discount_label(sale):
 def tax_label(items):
     rates = {item.gst_rate for item in items if item.gst_rate > 0}
     if len(rates) == 1:
-        return f"Tax {_percentage_text(rates.pop())} (GST included)"
-    return "Tax (GST included)"
+        return f"Tax {_percentage_text(rates.pop())}"
+    return "Tax"
 
 
 def receipt_line_data(sale, item):
@@ -238,7 +238,7 @@ def _result(sale, warnings, duplicate=False):
         "subtotal": f"{sale.subtotal:,.2f}",
         "discount": f"{sale.discount_total:,.2f}",
         "tax": f"{sale.tax_total:,.2f}",
-        "receipt_subtotal": f"{sale.total + sale.bill_discount:,.2f}",
+        "receipt_subtotal": f"{max(sale.total - sale.tax_total, Decimal('0')):,.2f}",
         "cart_discount_amount": f"{sale.bill_discount:,.2f}",
         "cart_discount_label": cart_discount_label(sale),
         "tax_label": tax_label(items),

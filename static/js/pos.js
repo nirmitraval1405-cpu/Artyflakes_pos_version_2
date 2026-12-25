@@ -243,7 +243,7 @@
     });
 
     $("totItems").textContent = String(state.items.length);
-    $("totSub").textContent = inr(calc.subtotal);
+    $("totSub").textContent = inr(calc.total - calc.tax);
     $("totTax").textContent = inr(calc.tax);
     $("totGrand").textContent = inr(calc.total);
     $("totDisc").textContent = calc.discount > 0 ? "after discount of " + inr(calc.discount) : "";

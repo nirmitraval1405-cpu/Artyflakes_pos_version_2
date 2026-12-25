@@ -44,7 +44,7 @@
       list.appendChild(row);
     });
 
-    $("dsSub").textContent = data.subtotal;
+    $("dsSub").textContent = data.receipt_subtotal || data.subtotal;
     $("dsDisc").textContent = data.discount;
     $("dsDiscRow").hidden = data.discount === "0.00";
     $("dsTax").textContent = data.tax;
@@ -131,7 +131,7 @@
       out.push("Cart discount (" + sale.cart_discount_label + "): -₹" + sale.cart_discount_amount);
     }
     out.push("Subtotal: ₹" + (sale.receipt_subtotal || sale.subtotal));
-    if (sale.tax !== "0.00") out.push((sale.tax_label || "Tax (GST included)") + ": ₹" + sale.tax);
+    if (sale.tax !== "0.00") out.push((sale.tax_label || "Tax") + ": ₹" + sale.tax);
     out.push("*TOTAL: ₹" + sale.total + "*");
     (sale.payment_lines || []).forEach((p) => out.push(p.label + ": ₹" + p.amount));
     out.push("Paid amount: ₹" + sale.paid_amount, "Change: ₹" + sale.change);

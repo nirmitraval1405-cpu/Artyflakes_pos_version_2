@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/yixoo0j982sm/artyflakes_pos/
+    - rsync -av --exclude '.git' --exclude '.gitignore' --exclude '.cpanel.yml' --exclude '.env' --exclude '.env.*' --exclude 'media/' --exclude 'private_downloads/' --exclude 'tmp/' --exclude 'staticfiles/' --exclude '.venv/' --exclude 'venv/' --exclude '__pycache__/' --exclude '*.pyc' --exclude 'print_agent/' --exclude 'docs/pdf/' ./ "$DEPLOYPATH"
+    - mkdir -p "${DEPLOYPATH}tmp"
+    - touch "${DEPLOYPATH}tmp/restart.txt"
